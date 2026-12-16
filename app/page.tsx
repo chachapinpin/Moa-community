@@ -757,3 +757,114 @@ export default function Home() {
                 value={wUrl}
                 onChange={(e) => setWUrl(e.target.value)}
                 placeholder="유튜브/영상
+링크 (선택)"
+                className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-sm"
+              />
+              <label className="flex items-center gap-2 text-xs font-semibold">
+                <input
+                  type="checkbox"
+                  checked={wAdult}
+                  onChange={(e) => setWAdult(e.target.checked)}
+                  className="accent-[#E48C35]"
+                />
+                19세 미만 이용불가 게시글
+              </label>
+              <button
+                type="submit"
+                className="w-full rounded-xl bg-[#E48C35] py-2.5 text-sm font-bold text-white"
+              >
+                등록하기
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {active && (
+        <div
+          onClick={() => setActive(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[85vh] w-full max-w-xl space-y-4 overflow-y-auto rounded-2xl border border-[#EBCEAE] bg-white p-6"
+          >
+            <div className="flex justify-between">
+              <h2 className="text-lg font-extrabold">{active.title}</h2>
+              <button type="button" onClick={() => setActive(null)}>
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <p className="whitespace-pre-line text-sm text-[#2C332C]">
+              {active.content}
+            </p>
+            {active.image_urls?.map((u: string, i: number) => (
+              <img
+                key={i}
+                src={u}
+                alt=""
+                className="w-full rounded-xl border border-[#EBCEAE]"
+              />
+            ))}
+            <button
+              type="button"
+              onClick={async () => {
+                await supabase
+                  .from("posts")
+                  .update({ like_count: active.like_count + 1 })
+                  .eq("id", active.id);
+                setActive({ ...active, like_count: active.like_count + 1 });
+                loadPosts();
+              }}
+              className="rounded-full border border-[#E48C35] bg-[#F5B74E]/20 px-4 py-1.5 text-xs font-bold text-[#E48C35]"
+            >
+              ♥ 추천 {active.like_count}
+            </button>
+            <div className="space-y-2 border-t border-[#EBCEAE] pt-3">
+              {comments.map((c, i) => (
+                <div key={c.id} className="text-xs">
+                  <strong className="text-[#E48C35]">
+                    #{i + 1} {c.author_nickname}
+                  </strong>{" "}
+                  : {c.content}
+                </div>
+              ))}
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const { data } = await supabase
+                    .from("comments")
+                    .insert({
+                      post_id: active.id,
+                      author_nickname: nickname || "무명의 모아",
+                      content: cText,
+                      is_post_author: false,
+                    })
+                    .select()
+                    .single();
+                  if (data) setComments([...comments, data]);
+                  setCText("");
+                }}
+                className="flex gap-2 pt-2"
+              >
+                <input
+                  required
+                  value={cText}
+                  onChange={(e) => setCText(e.target.value)}
+                  placeholder="댓글 입력..."
+                  className="flex-1 rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-1.5 text-xs"
+                />
+                <button
+                  type="submit"
+                  className="rounded-xl bg-[#E48C35] px-3 py-1.5 text-xs font-bold text-white"
+                >
+                  등록
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
