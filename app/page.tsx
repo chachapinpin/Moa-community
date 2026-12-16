@@ -254,7 +254,7 @@ export default function Home() {
           <div className="rounded-2xl border border-[#EBCEAE] bg-white p-4">
             {!user ? (
               <div>
-                <h2 className="mb-3 text-sm font-extrabold text-[#2C332C]">
+                <h2 className="mb-3 text-base font-extrabold text-[#2C332C]">
                   {signUp ? "회원가입" : "로그인"}
                 </h2>
                 <form onSubmit={handleAuthSubmit} className="space-y-2.5">
@@ -265,9 +265,9 @@ export default function Home() {
                         value={nick}
                         onChange={(e) => setNick(e.target.value)}
                         placeholder="닉네임"
-                        className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-xs"
+                        className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-sm"
                       />
-                      <p className="text-[11px] text-[#7A847A]">
+                      <p className="text-xs text-[#7A847A]">
                         닉네임은 가입 후 수정할 수 없습니다.
                       </p>
                       <input
@@ -276,7 +276,7 @@ export default function Home() {
                         value={birth}
                         onChange={(e) => setBirth(e.target.value)}
                         placeholder="출생연도 (예: 1998)"
-                        className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-xs"
+                        className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-sm"
                       />
                     </>
                   )}
@@ -286,7 +286,7 @@ export default function Home() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="아이디 (이메일)"
-                    className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-xs"
+                    className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-sm"
                   />
                   <input
                     type="password"
@@ -294,17 +294,17 @@ export default function Home() {
                     value={pw}
                     onChange={(e) => setPw(e.target.value)}
                     placeholder="비밀번호"
-                    className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-xs"
+                    className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-sm"
                   />
                   {authError && (
-                    <p className="text-[11px] font-semibold text-rose-600">
+                    <p className="text-xs font-semibold text-rose-600">
                       {authError}
                     </p>
                   )}
                   <button
                     type="submit"
                     disabled={authLoading}
-                    className="w-full rounded-xl bg-[#E48C35] py-2 text-xs font-bold text-white"
+                    className="w-full rounded-xl bg-[#E48C35] py-2.5 text-sm font-bold text-white"
                   >
                     {authLoading
                       ? "처리 중..."
@@ -319,15 +319,15 @@ export default function Home() {
                     setAuthError("");
                     setSignUp(!signUp);
                   }}
-                  className="mt-3 w-full text-center text-xs font-bold text-[#5D695D] hover:text-[#E48C35]"
+                  className="mt-3 w-full text-center text-sm font-bold text-[#5D695D] hover:text-[#E48C35]"
                 >
                   {signUp ? "로그인 화면으로" : "회원가입"}
                 </button>
               </div>
             ) : (
               <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-extrabold text-[#2C332C]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate text-base font-extrabold text-[#2C332C]">
                     {nickname}
                   </span>
                   <button
@@ -336,24 +336,24 @@ export default function Home() {
                       await supabase.auth.signOut();
                       syncUserState(null);
                     }}
-                    className="flex items-center gap-1 text-xs font-semibold text-[#5D695D]"
+                    className="flex shrink-0 items-center gap-1 text-sm font-semibold text-[#5D695D]"
                   >
-                    <LogOut className="h-3.5 w-3.5" />
+                    <LogOut className="h-4 w-4" />
                     로그아웃
                   </button>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => setAdultModal(true)}
-                    className="rounded-full border border-[#E0AF70] bg-[#EBCEAE]/30 px-3 py-1 text-xs font-bold text-[#E48C35]"
+                    className="rounded-full border border-[#E0AF70] bg-[#EBCEAE]/30 px-3.5 py-1.5 text-sm font-bold text-[#E48C35]"
                   >
                     {canAdult ? "19+ 인증됨" : "19+ 인증"}
                   </button>
                   {isAdmin && (
                     <Link
                       href="/admin"
-                      className="rounded-full bg-[#5D695D] px-3 py-1 text-xs font-bold text-white"
+                      className="rounded-full bg-[#5D695D] px-3.5 py-1.5 text-sm font-bold text-white"
                     >
                       회원관리
                     </Link>
@@ -367,9 +367,9 @@ export default function Home() {
             <button
               type="button"
               onClick={() => setWriteModal(true)}
-              className="flex w-full items-center justify-center gap-1.5 rounded-2xl bg-[#E48C35] px-4 py-3 text-sm font-bold text-white shadow-xs transition hover:opacity-95"
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#E48C35] px-4 py-3.5 text-base font-bold text-white shadow-xs transition hover:opacity-95"
             >
-              <PenSquare className="h-4 w-4" />
+              <PenSquare className="h-5 w-5" />
               글쓰기
             </button>
           )}
@@ -389,7 +389,7 @@ export default function Home() {
                       setSub("all");
                     }}
                     className={
-                      "rounded-xl px-3.5 py-1.5 text-sm font-extrabold transition " +
+                      "rounded-xl px-4 py-1.5 text-base font-extrabold transition " +
                       (activeTab
                         ? "bg-[#E48C35] text-white"
                         : "text-[#5D695D] hover:bg-[#FAF8F5]")
@@ -409,7 +409,7 @@ export default function Home() {
                     type="button"
                     onClick={() => setSub(sItem.id)}
                     className={
-                      "rounded-lg px-2.5 py-1 text-xs font-bold " +
+                      "rounded-lg px-2.5 py-1 text-sm font-bold " +
                       (sub === sItem.id
                         ? "bg-[#EBCEAE] text-[#2C332C]"
                         : "text-[#5D695D] hover:bg-[#FAF8F5]")
@@ -445,7 +445,7 @@ export default function Home() {
                   <button
                     type="button"
                     onClick={() => setPreviewAdultForm((prev) => !prev)}
-                    className="rounded-xl border border-[#E0AF70] bg-[#FAF8F5] px-3 py-1.5 text-xs font-bold text-[#5D695D]"
+                    className="rounded-xl border border-[#E0AF70] bg-[#FAF8F5] px-3.5 py-1.5 text-sm font-bold text-[#5D695D]"
                   >
                     {previewAdultForm ? "인증 상태 화면 보기" : "신청 폼 미리보기"}
                   </button>
@@ -453,15 +453,15 @@ export default function Home() {
               </div>
 
               {!user ? (
-                <p className="text-sm font-semibold text-[#5D695D]">
+                <p className="text-base font-semibold text-[#5D695D]">
                   왼쪽 로그인 창에서 먼저 로그인해 주세요.
                 </p>
               ) : canAdult && !previewAdultForm ? (
-                <div className="rounded-xl border border-[#5D695D]/30 bg-[#5D695D]/10 p-4 text-sm font-semibold text-[#5D695D]">
+                <div className="rounded-xl border border-[#5D695D]/30 bg-[#5D695D]/10 p-4 text-base font-semibold text-[#5D695D]">
                   ✓ 성인인증이 완료된 계정입니다.
                 </div>
               ) : hasPendingReq && !previewAdultForm ? (
-                <div className="rounded-xl border border-[#E0AF70] bg-[#F5B74E]/15 p-4 text-sm font-semibold text-[#2C332C]">
+                <div className="rounded-xl border border-[#E0AF70] bg-[#F5B74E]/15 p-4 text-base font-semibold text-[#2C332C]">
                   현재 관리자 승인 대기 중인 신청 건이 있습니다.
                 </div>
               ) : (
@@ -521,7 +521,7 @@ export default function Home() {
           ) : (
             <div className="space-y-3">
               <div className="flex items-center justify-between rounded-2xl border border-[#EBCEAE] bg-white px-4 py-3">
-                <span className="text-base font-extrabold">
+                <span className="text-lg font-extrabold">
                   게시글 ({list.length})
                 </span>
                 <div className="flex gap-1 rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] p-1">
@@ -529,7 +529,7 @@ export default function Home() {
                     type="button"
                     onClick={() => setMode("list")}
                     className={
-                      "rounded-lg px-3 py-1 text-xs font-bold " +
+                      "rounded-lg px-3 py-1 text-sm font-bold " +
                       (mode === "list"
                         ? "bg-[#E48C35] text-white"
                         : "text-[#5D695D]")
@@ -541,7 +541,7 @@ export default function Home() {
                     type="button"
                     onClick={() => setMode("card")}
                     className={
-                      "rounded-lg px-3 py-1 text-xs font-bold " +
+                      "rounded-lg px-3 py-1 text-sm font-bold " +
                       (mode === "card"
                         ? "bg-[#E48C35] text-white"
                         : "text-[#5D695D]")
@@ -559,7 +559,7 @@ export default function Home() {
                     type="button"
                     onClick={() => setTag(t)}
                     className={
-                      "shrink-0 rounded-full border px-3.5 py-1 text-xs font-bold " +
+                      "shrink-0 rounded-full border px-3.5 py-1 text-sm font-bold " +
                       (tag === t
                         ? "border-[#E48C35] bg-[#E48C35] text-white"
                         : "border-[#EBCEAE] bg-white text-[#5D695D]")
@@ -594,20 +594,20 @@ export default function Home() {
                             .order("created_at");
                           setComments(data || []);
                         }}
-                        className="flex cursor-pointer items-center justify-between gap-3 px-4 py-3.5 hover:bg-[#FAF8F5]"
+                        className="flex cursor-pointer items-center justify-between gap-3 px-4 py-4 hover:bg-[#FAF8F5]"
                       >
                         <div className="min-w-0 flex-1">
-                          <h2 className="truncate text-base font-bold">
+                          <h2 className="truncate text-lg font-bold">
                             {locked
                               ? "19세 성인인증 회원만 열람 가능합니다."
                               : p.title}
                           </h2>
                           {mode === "card" && !locked && (
-                            <p className="mt-1 line-clamp-2 text-sm text-[#5D695D]">
+                            <p className="mt-1 line-clamp-2 text-base text-[#5D695D]">
                               {p.content}
                             </p>
                           )}
-                          <div className="mt-1.5 flex gap-3 text-xs text-[#AAA06D]">
+                          <div className="mt-1.5 flex gap-3 text-sm text-[#AAA06D]">
                             <span>{p.author_nickname}</span>
                             <span className="font-bold text-[#E48C35]">
                               ♥ {p.like_count}
@@ -632,7 +632,7 @@ export default function Home() {
 
         <aside className="space-y-4 lg:col-span-3">
           <div className="rounded-2xl border border-[#EBCEAE] bg-white p-4">
-            <h3 className="mb-3 flex items-center gap-1.5 text-sm font-extrabold">
+            <h3 className="mb-3 flex items-center gap-1.5 text-base font-extrabold">
               <Flame className="h-4 w-4 text-[#E48C35]" />
               인기글 TOP 5
             </h3>
@@ -643,7 +643,7 @@ export default function Home() {
                 return (
                   <div
                     key={hp.id}
-                    className="flex items-center justify-between gap-2 text-xs"
+                    className="flex items-center justify-between gap-2 text-sm"
                   >
                     <div className="min-w-0 flex-1 truncate">
                       <span className="mr-1.5 font-extrabold text-[#E48C35]">
@@ -669,7 +669,7 @@ export default function Home() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="검색"
-              className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3.5 py-2 text-xs"
+              className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm"
             />
           </div>
         </aside>
@@ -756,11 +756,10 @@ export default function Home() {
               <input
                 value={wUrl}
                 onChange={(e) => setWUrl(e.target.value)}
-                placeholder="유튜브/영상
-링크 (선택)"
+                placeholder="유튜브/영상 링크 (선택)"
                 className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-sm"
               />
-              <label className="flex items-center gap-2 text-xs font-semibold">
+              <label className="flex items-center gap-2 text-sm font-semibold">
                 <input
                   type="checkbox"
                   checked={wAdult}
@@ -816,13 +815,13 @@ export default function Home() {
                 setActive({ ...active, like_count: active.like_count + 1 });
                 loadPosts();
               }}
-              className="rounded-full border border-[#E48C35] bg-[#F5B74E]/20 px-4 py-1.5 text-xs font-bold text-[#E48C35]"
+              className="rounded-full border border-[#E48C35] bg-[#F5B74E]/20 px-4 py-1.5 text-sm font-bold text-[#E48C35]"
             >
               ♥ 추천 {active.like_count}
             </button>
             <div className="space-y-2 border-t border-[#EBCEAE] pt-3">
               {comments.map((c, i) => (
-                <div key={c.id} className="text-xs">
+                <div key={c.id} className="text-sm">
                   <strong className="text-[#E48C35]">
                     #{i + 1} {c.author_nickname}
                   </strong>{" "}
@@ -852,11 +851,11 @@ export default function Home() {
                   value={cText}
                   onChange={(e) => setCText(e.target.value)}
                   placeholder="댓글 입력..."
-                  className="flex-1 rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-1.5 text-xs"
+                  className="flex-1 rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-1.5 text-sm"
                 />
                 <button
                   type="submit"
-                  className="rounded-xl bg-[#E48C35] px-3 py-1.5 text-xs font-bold text-white"
+                  className="rounded-xl bg-[#E48C35] px-3 py-1.5 text-sm font-bold text-white"
                 >
                   등록
                 </button>
