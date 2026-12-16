@@ -33,41 +33,42 @@ const CATS = [
     id: "notice",
     name: "공지",
     subs: [
-      { id: "notice-general", name: "일반 공지" },
-      { id: "notice-adult", name: "19+ 성인인증 신청" },
+      { id: "notice-general", name: "공지" },
+      { id: "notice-adult", name: "성인인증" },
     ],
   },
   {
-    id: "dmd",
-    name: "DMD",
+    id: "domestic",
+    name: "국내",
     subs: [
-      { id: "dmd-bl", name: "BL" },
-      { id: "dmd-gl", name: "GL" },
-      { id: "dmd-etc", name: "기타" },
+      { id: "domestic-singer", name: "가수" },
+      { id: "domestic-actor", name: "배우" },
     ],
   },
   {
-    id: "gmm",
-    name: "GMM",
+    id: "overseas",
+    name: "해외",
     subs: [
-      { id: "gmm-bl", name: "BL" },
-      { id: "gmm-gl", name: "GL" },
-      { id: "gmm-etc", name: "기타" },
-    ],
-  },
-  {
-    id: "etc",
-    name: "ETC",
-    subs: [
-      { id: "etc-bl", name: "BL" },
-      { id: "etc-gl", name: "GL" },
-      { id: "etc-etc", name: "기타" },
+      { id: "overseas-blgl", name: "BL&GL" },
+      { id: "overseas-etc", name: "기타" },
     ],
   },
 ];
 
-const BOARD_TAGS = ["전체", "떡밥/정보", "짤털이", "팬아트", "후기", "잡담"];
-const NOTICE_TAGS = ["공지", "안내", "이벤트", "점검"];
+const BOARD_SUB_TAGS = ["떡밥&정보", "후기", "잡담"];
+const NOTICE_SUB_TAGS = ["공지", "안내", "이벤트", "점검"];
+
+function getCategoryLabels(catCode: string) {
+  const map: Record<string, string> = {
+    "notice-general": "공지 · 공지",
+    "notice-adult": "공지 · 성인인증",
+    "domestic-singer": "국내 · 가수",
+    "domestic-actor": "국내 · 배우",
+    "overseas-blgl": "해외 · BL&GL",
+    "overseas-etc": "해외 · 기타",
+  };
+  return map[catCode] || "";
+}
 
 function isVideoUrl(url: string) {
   return /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url);
@@ -170,6 +171,7 @@ export default function Home() {
   const [nickname, setNickname] = useState<string>("");
   const [isAdmin, setIsAdmin] = useState(false);
 
+  // 대분류(main) / 중분류(sub) / 소분류(tag)
   const [main, setMain] = useState("all");
   const [sub, setSub] = useState("all");
   const [tag, setTag] = useState("전체");
@@ -189,9 +191,11 @@ export default function Home() {
   const [hasPendingReq, setHasPendingReq] = useState(false);
   const [previewAdultForm, setPreviewAdultForm] = useState(false);
 
+  // 글쓰기 대분류(wMain) / 중분류(wSub) / 소분류(wTag)
   const [writeModal, setWriteModal] = useState(false);
-  const [wCat, setWCat] = useState("dmd-bl");
-  const [wTag, setWTag] = useState("잡담");
+  const [wMain, setWMain] = useState("domestic");
+  const [wSub, setWSub] = useState("domestic-singer");
+  const [wTag, setWTag] = useState("떡밥&정보");
   const [wTitle, setWTitle] = useState("");
   const [wBody, setWBody] = useState("");
   const [wMedia, setWMedia] = useState<string[]>([]);
@@ -206,22 +210,36 @@ export default function Home() {
   const [comments, setComments] = useState<any[]>([]);
   const [cText, setCText] = useState("");
 
-  const isNoticeWrite = wCat.startsWith("notice");
-  const writeTagOptions = isNoticeWrite
-    ? NOTICE_TAGS
-    : BOARD_TAGS.filter((t) => t !== "전체");
+  // 글쓰기 모달용 대/중/소 옵션 계산
+  const writeMainOptions = useMemo(() => {
+    return CATS.filter((c) => c.id !== "all" && (c.id !== "notice" || isAdmin));
+  }, [isAdmin]);
 
-  function handleCategoryChange(nextCat: string) {
-    if (nextCat.startsWith("notice") && !isAdmin) {
+  const writeSubOptions = useMemo(() => {
+    const found = CATS.find((c) => c.id === wMain);
+    if (!found) return [];
+    return found.subs.filter((s) => s.id !== "notice-adult");
+  }, [wMain]);
+
+  const isNoticeWrite = wMain === "notice";
+  const writeTagOptions = isNoticeWrite ? NOTICE_SUB_TAGS : BOARD_SUB_TAGS;
+
+  function handleWMainChange(nextMain: string) {
+    if (nextMain === "notice" && !isAdmin) {
       alert("공지사항은 관리자만 작성할 수 있습니다.");
       return;
     }
-    setWCat(nextCat);
-    if (nextCat.startsWith("notice")) {
-      setWTag(NOTICE_TAGS[0]);
+    setWMain(nextMain);
+    const found = CATS.find((c) => c.id === nextMain);
+    const firstValidSub = found?.subs.find((s) => s.id !== "notice-adult");
+    if (firstValidSub) {
+      setWSub(firstValidSub.id);
+    }
+    if (nextMain === "notice") {
+      setWTag(NOTICE_SUB_TAGS[0]);
       setWAdult(false);
-    } else if (NOTICE_TAGS.includes(wTag)) {
-      setWTag("잡담");
+    } else if (NOTICE_SUB_TAGS.includes(wTag)) {
+      setWTag(BOARD_SUB_TAGS[0]);
     }
   }
 
@@ -238,20 +256,35 @@ export default function Home() {
       alert("공지사항은 관리자만 작성할 수 있습니다.");
       return;
     }
-    let targetCat = "dmd-bl";
-    if (sub && sub !== "all" && sub !== "notice-adult") {
-      targetCat = sub;
-    } else if (main !== "all") {
-      const found = CATS.find((c) => c.id === main);
-      const validSub = found?.subs.find((s) => s.id !== "notice-adult");
-      if (validSub) targetCat = validSub.id;
+
+    let targetMain = "domestic";
+    let targetSub = "domestic-singer";
+
+    if (main !== "all") {
+      targetMain = main;
+      if (targetMain === "notice" && !isAdmin) {
+        targetMain = "domestic";
+      }
+      const found = CATS.find((c) => c.id === targetMain);
+      const validSubs =
+        found?.subs.filter((s) => s.id !== "notice-adult") || [];
+      const matchedSub = validSubs.find((s) => s.id === sub);
+      targetSub = matchedSub ? matchedSub.id : validSubs[0]?.id || "domestic-singer";
     }
-    if (targetCat.startsWith("notice") && !isAdmin) {
-      targetCat = "dmd-bl";
+
+    setWMain(targetMain);
+    setWSub(targetSub);
+
+    if (targetMain === "notice") {
+      setWTag(NOTICE_SUB_TAGS[0]);
+      setWAdult(false);
+    } else {
+      setWTag(
+        tag !== "전체" && BOARD_SUB_TAGS.includes(tag) ? tag : BOARD_SUB_TAGS[0]
+      );
+      setWAdult(false);
     }
-    setWCat(targetCat);
-    setWTag(targetCat.startsWith("notice") ? NOTICE_TAGS[0] : "잡담");
-    setWAdult(false);
+
     setWriteModal(true);
   }
 
@@ -431,7 +464,10 @@ export default function Home() {
 
   const activeCat = CATS.find((c) => c.id === main) || CATS[0];
   const isDefaultHome = main === "all" && sub === "all" && !q.trim();
-  const filterTags = main === "notice" ? ["전체", ...NOTICE_TAGS] : BOARD_TAGS;
+  const filterTags =
+    main === "notice"
+      ? ["전체", ...NOTICE_SUB_TAGS]
+      : ["전체", ...BOARD_SUB_TAGS];
   const canWriteHere = !!user && (main !== "notice" || isAdmin);
 
   const filtered = useMemo(() => {
@@ -509,7 +545,7 @@ export default function Home() {
   async function submitPost(e: React.FormEvent) {
     e.preventDefault();
     if (!user) return;
-    if (wCat.startsWith("notice") && !isAdmin) {
+    if ((wMain === "notice" || wSub.startsWith("notice")) && !isAdmin) {
       alert("공지사항은 관리자만 작성할 수 있습니다.");
       return;
     }
@@ -525,7 +561,7 @@ export default function Home() {
     const { error } = await supabase.from("posts").insert({
       user_id: user.id,
       author_nickname: nickname || "회원",
-      category: wCat,
+      category: wSub,
       prefix_tag: wTag,
       title: wTitle.trim(),
       content: wBody.trim(),
@@ -597,8 +633,9 @@ export default function Home() {
       </header>
 
       <div className="mx-auto max-w-6xl space-y-5 px-4 py-5">
-        {/* 2. 상단 헤더 아래 길게 펼쳐진 게시판 네비게이션 영역 */}
+        {/* 2. 상단 헤더 아래 대분류 / 중분류 네비게이션 */}
         <nav className="rounded-2xl border border-[#EBCEAE] bg-white p-2.5 shadow-[0_2px_12px_rgba(228,140,53,0.05)]">
+          {/* 대분류: 전체 / 공지 / 국내 / 해외 */}
           <div className="flex flex-wrap items-center gap-2">
             {CATS.map((c) => (
               <button
@@ -620,6 +657,7 @@ export default function Home() {
             ))}
           </div>
 
+          {/* 중분류: 공지(공지/성인인증), 국내(가수/배우), 해외(BL&GL/기타) */}
           {activeCat.subs.length > 0 && (
             <div className="mt-2.5 flex flex-wrap gap-2 border-t border-[#EBCEAE]/60 pt-2.5">
               {activeCat.subs.map((s) => (
@@ -643,7 +681,7 @@ export default function Home() {
           )}
         </nav>
 
-        {/* 3. 게시판 아래: 로그인 영역 + 이미지(메인) 영역 + 인기글 영역 나란히 배치 */}
+        {/* 3. 게시판 아래: 로그인 영역 + 메인(배너/게시판) 영역 + 인기글 영역 나란히 배치 */}
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
           {/* 좌측: 로그인 / 회원 / 글쓰기 영역 */}
           <aside className="space-y-3.5 lg:col-span-3">
@@ -855,6 +893,7 @@ export default function Home() {
               </div>
             ) : (
               <>
+                {/* 소분류 필터 (전체 / 떡밥&정보 / 후기 / 잡담) */}
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex flex-wrap gap-1.5">
                     {filterTags.map((t) => (
@@ -909,6 +948,7 @@ export default function Home() {
                     {filtered.map((p) => {
                       const locked = p.is_adult && !canAdult;
                       const firstMedia = !locked ? p.image_urls?.[0] : null;
+                      const catLabel = getCategoryLabels(p.category);
                       return (
                         <article
                           key={p.id}
@@ -927,7 +967,12 @@ export default function Home() {
                           }}
                           className="cursor-pointer rounded-2xl border border-[#EBCEAE] bg-white p-4 transition hover:border-[#E48C35]"
                         >
-                          <div className="mb-2 flex items-center gap-2 text-xs">
+                          <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
+                            {catLabel && (
+                              <span className="rounded-md bg-[#EBCEAE]/35 px-2 py-0.5 font-bold text-[#7A5630]">
+                                {catLabel}
+                              </span>
+                            )}
                             <span className="rounded-md border border-[#EBCEAE] bg-[#FAF8F5] px-2.5 py-0.5 font-bold text-[#E48C35]">
                               {p.prefix_tag || "잡담"}
                             </span>
@@ -1051,7 +1096,7 @@ export default function Home() {
         </div>
       </div>
 
-      {/* 넓은 글쓰기 모달 + 텍스트 서식 + 사진/GIF/짧은 동영상 직접 업로드 */}
+      {/* 넓은 글쓰기 모달 + 대/중/소 3단 게시판 선택 */}
       {writeModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
           <form
@@ -1071,34 +1116,58 @@ export default function Home() {
               </button>
             </div>
 
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <select
-                value={wCat}
-                onChange={(e) => handleCategoryChange(e.target.value)}
-                className="rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm font-bold outline-none focus:border-[#E48C35]"
-              >
-                {isAdmin && <option value="notice-general">공지 · 일반</option>}
-                <option value="dmd-bl">DMD · BL</option>
-                <option value="dmd-gl">DMD · GL</option>
-                <option value="dmd-etc">DMD · 기타</option>
-                <option value="gmm-bl">GMM · BL</option>
-                <option value="gmm-gl">GMM · GL</option>
-                <option value="gmm-etc">GMM · 기타</option>
-                <option value="etc-bl">ETC · BL</option>
-                <option value="etc-gl">ETC · GL</option>
-                <option value="etc-etc">ETC · 기타</option>
-              </select>
-              <select
-                value={wTag}
-                onChange={(e) => setWTag(e.target.value)}
-                className="rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm font-bold outline-none focus:border-[#E48C35]"
-              >
-                {writeTagOptions.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
+            {/* 대분류 · 중분류 · 소분류 3단 선택 */}
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+              <div>
+                <label className="mb-1 block text-xs font-bold text-[#7A847A]">
+                  대분류
+                </label>
+                <select
+                  value={wMain}
+                  onChange={(e) => handleWMainChange(e.target.value)}
+                  className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm font-bold outline-none focus:border-[#E48C35]"
+                >
+                  {writeMainOptions.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-bold text-[#7A847A]">
+                  중분류
+                </label>
+                <select
+                  value={wSub}
+                  onChange={(e) => setWSub(e.target.value)}
+                  className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm font-bold outline-none focus:border-[#E48C35]"
+                >
+                  {writeSubOptions.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-bold text-[#7A847A]">
+                  소분류
+                </label>
+                <select
+                  value={wTag}
+                  onChange={(e) => setWTag(e.target.value)}
+                  className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm font-bold outline-none focus:border-[#E48C35]"
+                >
+                  {writeTagOptions.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             <input
@@ -1304,6 +1373,11 @@ export default function Home() {
           <div className="max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
             <div className="mb-2 flex items-center justify-between">
               <div className="flex items-center gap-2">
+                {getCategoryLabels(active.category) && (
+                  <span className="rounded-md bg-[#EBCEAE]/35 px-2.5 py-0.5 text-xs font-bold text-[#7A5630]">
+                    {getCategoryLabels(active.category)}
+                  </span>
+                )}
                 <span className="rounded-md border border-[#EBCEAE] bg-[#FAF8F5] px-2.5 py-0.5 text-xs font-bold text-[#E48C35]">
                   {active.prefix_tag}
                 </span>
