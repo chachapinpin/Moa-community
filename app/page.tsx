@@ -165,7 +165,6 @@ function FormattedContent({ text }: { text: string }) {
 export default function Home() {
   const [posts, setPosts] = useState<any[]>([]);
   const [bannerUrl, setBannerUrl] = useState("/moa%20logo.png");
-  const [logoUrl, setLogoUrl] = useState("/moa%20logo.png");
   const [user, setUser] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
   const [nickname, setNickname] = useState<string>("");
@@ -210,7 +209,6 @@ export default function Home() {
   const [comments, setComments] = useState<any[]>([]);
   const [cText, setCText] = useState("");
 
-  // 글쓰기 모달용 대/중/소 옵션 계산
   const writeMainOptions = useMemo(() => {
     return CATS.filter((c) => c.id !== "all" && (c.id !== "notice" || isAdmin));
   }, [isAdmin]);
@@ -381,7 +379,6 @@ export default function Home() {
       .eq("id", "default")
       .maybeSingle();
     if (data?.main_banner_url) setBannerUrl(data.main_banner_url);
-    if (data?.logo_url) setLogoUrl(data.logo_url);
   }
 
   async function syncAuthUser(currentUser: any) {
@@ -608,24 +605,19 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#2C332C]">
-      {/* 1. 상단 헤더: 클릭 시 메인 홈으로 복귀 */}
-      <header className="border-b border-[#EBCEAE] bg-white/85 backdrop-blur-xs">
+      {/* 1. 상단 헤더: 배경색 #F7D070, 아이콘 제거, 검은색 '모아' 아래 영문 'MOA' 세로 배치 */}
+      <header className="border-b border-[#E6BE5C] bg-[#F7D070]">
         <div className="mx-auto flex max-w-6xl items-center justify-center px-4 py-4">
           <button
             type="button"
             onClick={goHome}
-            className="group flex items-center gap-3 rounded-xl px-3 py-1 transition hover:opacity-85"
+            className="flex flex-col items-center justify-center rounded-xl px-4 py-1 transition hover:opacity-80"
             title="메인 홈으로 이동"
           >
-            <img
-              src={logoUrl}
-              alt="moa logo"
-              className="h-10 w-10 rounded-xl border border-[#EBCEAE] object-cover"
-            />
-            <span className="text-2xl font-extrabold tracking-tight text-[#2C332C]">
+            <span className="text-2xl font-extrabold leading-tight tracking-tight text-[#111111]">
               모아
             </span>
-            <span className="text-sm font-extrabold tracking-widest text-[#E48C35]">
+            <span className="mt-0.5 text-xs font-extrabold tracking-[0.22em] text-[#111111]/85">
               MOA
             </span>
           </button>
