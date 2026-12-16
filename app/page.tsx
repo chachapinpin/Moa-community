@@ -1,19 +1,28 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import {
+  Bold,
+  EyeOff,
+  Film,
   Flame,
+  Highlighter,
+  ImagePlus,
+  Italic,
   LayoutGrid,
   List,
   Lock,
   LogOut,
   MessageSquare,
   PenSquare,
+  Quote,
   ShieldCheck,
   Sparkles,
+  Strikethrough,
   ThumbsUp,
+  X,
 } from "lucide-react";
 
 const ADMIN_EMAIL = "chachaping1021@gmail.com";
@@ -59,6 +68,98 @@ const CATS = [
 
 const TAGS = ["전체", "떡밥/정보", "짤털이", "팬아트", "후기", "잡담"];
 
+function isVideoUrl(url: string) {
+  return /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url);
+}
+
+function renderInlineFormatting(text: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|~~[^~]+~~|==[^=]+==)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={idx} className="font-extrabold text-[#2C332C]">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
+      return (
+        <em key={idx} className="italic">
+          {part.slice(1, -1)}
+        </em>
+      );
+    }
+    if (part.startsWith("~~") && part.endsWith("~~") && part.length > 4) {
+      return (
+        <del key={idx} className="text-[#7A847A] line-through">
+          {part.slice(2, -2)}
+        </del>
+      );
+    }
+    if (part.startsWith("==") && part.endsWith("==") && part.length > 4) {
+      return (
+        <mark
+          key={idx}
+          className="rounded bg-[#EBCEAE]/60 px-1 py-0.5 text-[#2C332C]"
+        >
+          {part.slice(2, -2)}
+        </mark>
+      );
+    }
+    return <span key={idx}>{part}</span>;
+  });
+}
+
+function FormattedContent({ text }: { text: string }) {
+  const blocks = String(text || "").split(/(\[spoiler\][\s\S]*?\[\/spoiler\])/g);
+
+  return (
+    <div className="space-y-3 text-base leading-relaxed text-[#2C332C]">
+      {blocks.map((block, bIdx) => {
+        if (block.startsWith("[spoiler]") && block.endsWith("[/spoiler]")) {
+          const inner = block.slice(9, -10).trim();
+          return (
+            <details
+              key={bIdx}
+              className="rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-4 py-2.5"
+            >
+              <summary className="cursor-pointer select-none text-sm font-extrabold text-[#E48C35]">
+                스포일러 보기 (클릭해서 펼치기)
+              </summary>
+              <div className="mt-2 whitespace-pre-wrap border-t border-[#EBCEAE]/60 pt-2 text-sm">
+                {renderInlineFormatting(inner)}
+              </div>
+            </details>
+          );
+        }
+
+        const lines = block.split("\n");
+        return (
+          <div key={bIdx} className="space-y-1.5">
+            {lines.map((line, lIdx) => {
+              if (line.startsWith("> ")) {
+                return (
+                  <blockquote
+                    key={lIdx}
+                    className="border-l-4 border-[#E48C35] bg-[#FAF8F5] py-1.5 pl-3 pr-2 text-sm text-[#4A534A]"
+                  >
+                    {renderInlineFormatting(line.slice(2))}
+                  </blockquote>
+                );
+              }
+              return (
+                <p key={lIdx} className="min-h-[1.25rem] whitespace-pre-wrap">
+                  {renderInlineFormatting(line)}
+                </p>
+              );
+            })}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function Home() {
   const [posts, setPosts] = useState<any[]>([]);
   const [bannerUrl, setBannerUrl] = useState("/moa%20logo.png");
@@ -92,9 +193,13 @@ export default function Home() {
   const [wTag, setWTag] = useState("잡담");
   const [wTitle, setWTitle] = useState("");
   const [wBody, setWBody] = useState("");
-  const [wImg, setWImg] = useState("");
+  const [wMedia, setWMedia] = useState<string[]>([]);
+  const [wMediaUrlInput, setWMediaUrlInput] = useState("");
+  const [uploadingMedia, setUploadingMedia] = useState(false);
   const [wUrl, setWUrl] = useState("");
   const [wAdult, setWAdult] = useState(false);
+  const bodyRef = useRef<HTMLTextAreaElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [active, setActive] = useState<any>(null);
   const [comments, setComments] = useState<any[]>([]);
@@ -106,6 +211,95 @@ export default function Home() {
     setTag("전체");
     setQ("");
     setActive(null);
+  }
+
+  function openWriteModal() {
+    if (sub && sub !== "all" && sub !== "notice-adult") {
+      setWCat(sub);
+    } else if (main !== "all") {
+      const found = CATS.find((c) => c.id === main);
+      const validSub = found?.subs.find((s) => s.id !== "notice-adult");
+      if (validSub) setWCat(validSub.id);
+    }
+    setWriteModal(true);
+  }
+
+  function applyFormat(
+    prefix: string,
+    suffix: string,
+    placeholder: string
+  ) {
+    const el = bodyRef.current;
+    if (!el) {
+      setWBody((prev) => `${prev}${prefix}${placeholder}${suffix}`);
+      return;
+    }
+    const start = el.selectionStart ?? wBody.length;
+    const end = el.selectionEnd ?? wBody.length;
+    const selected = wBody.slice(start, end) || placeholder;
+    const next =
+      wBody.slice(0, start) + prefix + selected + suffix + wBody.slice(end);
+    setWBody(next);
+    requestAnimationFrame(() => {
+      el.focus();
+      const cursorStart = start + prefix.length;
+      el.setSelectionRange(cursorStart, cursorStart + selected.length);
+    });
+  }
+
+  async function handleMediaFiles(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = e.target.files;
+    if (!files || files.length === 0 || !user) return;
+
+    setUploadingMedia(true);
+    try {
+      const uploadedUrls: string[] = [];
+      for (const file of Array.from(files)) {
+        if (file.size > 30 * 1024 * 1024) {
+          alert(`"${file.name}" 파일이 30MB를 초과하여 건너뛰었습니다.`);
+          continue;
+        }
+        const ext = file.name.split(".").pop()?.toLowerCase() || "bin";
+        const safeName = `${Date.now()}_${Math.random()
+          .toString(36)
+          .slice(2, 8)}.${ext}`;
+        const filePath = `posts/${user.id}/${safeName}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from("site-assets")
+          .upload(filePath, file, {
+            cacheControl: "3600",
+            upsert: false,
+            contentType: file.type || undefined,
+          });
+
+        if (uploadError) {
+          alert(`업로드 실패 (${file.name}): ${uploadError.message}`);
+          continue;
+        }
+
+        const { data: pub } = supabase.storage
+          .from("site-assets")
+          .getPublicUrl(filePath);
+        if (pub?.publicUrl) {
+          uploadedUrls.push(pub.publicUrl);
+        }
+      }
+
+      if (uploadedUrls.length > 0) {
+        setWMedia((prev) => [...prev, ...uploadedUrls]);
+      }
+    } finally {
+      setUploadingMedia(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  }
+
+  function addManualMediaUrl() {
+    const trimmed = wMediaUrlInput.trim();
+    if (!trimmed) return;
+    setWMedia((prev) => [...prev, trimmed]);
+    setWMediaUrlInput("");
   }
 
   async function loadPosts() {
@@ -282,10 +476,15 @@ export default function Home() {
   async function submitPost(e: React.FormEvent) {
     e.preventDefault();
     if (!user) return;
-    const imgs = wImg
-      .split("\n")
-      .map((s) => s.trim())
-      .filter(Boolean);
+    if (uploadingMedia) {
+      alert("미디어 업로드가 끝날 때까지 잠시만 기다려 주세요.");
+      return;
+    }
+
+    const finalMedia = wMediaUrlInput.trim()
+      ? [...wMedia, wMediaUrlInput.trim()]
+      : wMedia;
+
     const { error } = await supabase.from("posts").insert({
       user_id: user.id,
       author_nickname: nickname || "회원",
@@ -293,7 +492,7 @@ export default function Home() {
       prefix_tag: wTag,
       title: wTitle.trim(),
       content: wBody.trim(),
-      image_urls: imgs,
+      image_urls: finalMedia,
       external_url: wUrl.trim() || null,
       is_adult: wAdult,
     });
@@ -303,7 +502,8 @@ export default function Home() {
     }
     setWTitle("");
     setWBody("");
-    setWImg("");
+    setWMedia([]);
+    setWMediaUrlInput("");
     setWUrl("");
     setWAdult(false);
     setWriteModal(false);
@@ -541,7 +741,7 @@ export default function Home() {
             {user && (
               <button
                 type="button"
-                onClick={() => setWriteModal(true)}
+                onClick={openWriteModal}
                 className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#E48C35] py-3.5 text-base font-extrabold text-white shadow-sm transition hover:bg-[#d47d27]"
               >
                 <PenSquare className="h-4 w-4" /> 글쓰기
@@ -660,6 +860,7 @@ export default function Home() {
                   >
                     {filtered.map((p) => {
                       const locked = p.is_adult && !canAdult;
+                      const firstMedia = !locked ? p.image_urls?.[0] : null;
                       return (
                         <article
                           key={p.id}
@@ -696,17 +897,32 @@ export default function Home() {
                               ? "19세 성인인증 회원만 열람 가능합니다."
                               : p.title}
                           </h3>
-                          {!locked && p.image_urls?.[0] && (
-                            <img
-                              src={p.image_urls[0]}
-                              alt=""
-                              className="mt-3 h-48 w-full rounded-xl object-cover"
-                            />
-                          )}
+                          {firstMedia &&
+                            (isVideoUrl(firstMedia) ? (
+                              <video
+                                src={firstMedia}
+                                muted
+                                loop
+                                playsInline
+                                className="mt-3 h-48 w-full rounded-xl bg-black object-cover"
+                              />
+                            ) : (
+                              <img
+                                src={firstMedia}
+                                alt=""
+                                className="mt-3 h-48 w-full rounded-xl object-cover"
+                              />
+                            ))}
                           <div className="mt-3 flex items-center gap-3 text-sm font-bold text-[#7A847A]">
                             <span className="text-[#E48C35]">
                               ♥ {p.like_count || 0}
                             </span>
+                            {Array.isArray(p.image_urls) &&
+                              p.image_urls.length > 1 && (
+                                <span className="text-xs text-[#7A847A]">
+                                  +{p.image_urls.length - 1}개 미디어
+                                </span>
+                              )}
                           </div>
                         </article>
                       );
@@ -756,13 +972,18 @@ export default function Home() {
                           </span>
                           {locked ? "19+ 게시글" : hp.title}
                         </div>
-                        {thumb && (
-                          <img
-                            src={thumb}
-                            alt=""
-                            className="h-9 w-9 shrink-0 rounded-lg border border-[#EBCEAE] object-cover"
-                          />
-                        )}
+                        {thumb &&
+                          (isVideoUrl(thumb) ? (
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#EBCEAE] bg-[#FAF8F5] text-[#E48C35]">
+                              <Film className="h-4 w-4" />
+                            </div>
+                          ) : (
+                            <img
+                              src={thumb}
+                              alt=""
+                              className="h-9 w-9 shrink-0 rounded-lg border border-[#EBCEAE] object-cover"
+                            />
+                          ))}
                       </div>
                     );
                   })}
@@ -782,30 +1003,33 @@ export default function Home() {
         </div>
       </div>
 
-      {/* 글쓰기 모달 */}
+      {/* 넓은 글쓰기 모달 + 텍스트 서식 + 사진/GIF/짧은 동영상 직접 업로드 */}
       {writeModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
           <form
             onSubmit={submitPost}
-            className="w-full max-w-lg space-y-3 rounded-2xl bg-white p-5 shadow-xl"
+            className="max-h-[90vh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl"
           >
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-extrabold">새 글 작성</h3>
+            <div className="flex items-center justify-between border-b border-[#EBCEAE] pb-3">
+              <h3 className="text-lg font-extrabold text-[#2C332C]">
+                새 글 작성
+              </h3>
               <button
                 type="button"
                 onClick={() => setWriteModal(false)}
-                className="text-sm text-[#7A847A]"
+                className="rounded-lg px-2.5 py-1 text-sm font-bold text-[#7A847A] hover:bg-[#FAF8F5] hover:text-[#2C332C]"
               >
                 닫기
               </button>
             </div>
-            <div className="grid grid-cols-2 gap-2">
+
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <select
                 value={wCat}
                 onChange={(e) => setWCat(e.target.value)}
-                className="rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-sm font-bold"
+                className="rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm font-bold outline-none focus:border-[#E48C35]"
               >
-                <option value="notice-general">공지 · 일반</option>
+                {isAdmin && <option value="notice-general">공지 · 일반</option>}
                 <option value="dmd-bl">DMD · BL</option>
                 <option value="dmd-gl">DMD · GL</option>
                 <option value="dmd-etc">DMD · 기타</option>
@@ -819,7 +1043,7 @@ export default function Home() {
               <select
                 value={wTag}
                 onChange={(e) => setWTag(e.target.value)}
-                className="rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-sm font-bold"
+                className="rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm font-bold outline-none focus:border-[#E48C35]"
               >
                 {TAGS.filter((t) => t !== "전체").map((t) => (
                   <option key={t} value={t}>
@@ -828,84 +1052,262 @@ export default function Home() {
                 ))}
               </select>
             </div>
+
             <input
               required
               value={wTitle}
               onChange={(e) => setWTitle(e.target.value)}
-              placeholder="제목"
-              className="w-full rounded-xl border border-[#EBCEAE] px-3.5 py-2.5 text-base"
+              placeholder="제목을 입력하세요"
+              className="w-full rounded-xl border border-[#EBCEAE] px-4 py-3 text-base font-bold outline-none focus:border-[#E48C35]"
             />
-            <textarea
-              required
-              rows={5}
-              value={wBody}
-              onChange={(e) => setWBody(e.target.value)}
-              placeholder="내용을 입력하세요"
-              className="w-full rounded-xl border border-[#EBCEAE] p-3.5 text-base"
-            />
-            <textarea
-              rows={2}
-              value={wImg}
-              onChange={(e) => setWImg(e.target.value)}
-              placeholder="이미지 URL (여러 개는 줄바꿈으로 구분)"
-              className="w-full rounded-xl border border-[#EBCEAE] p-3 text-sm"
-            />
+
+            {/* 텍스트 서식 툴바 + 넓은 본문 에디터 */}
+            <div className="overflow-hidden rounded-xl border border-[#EBCEAE] focus-within:border-[#E48C35]">
+              <div className="flex flex-wrap items-center gap-1 border-b border-[#EBCEAE] bg-[#FAF8F5] px-2.5 py-2">
+                <button
+                  type="button"
+                  onClick={() => applyFormat("**", "**", "굵은 텍스트")}
+                  className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-extrabold text-[#2C332C] hover:bg-white"
+                  title="굵게"
+                >
+                  <Bold className="h-3.5 w-3.5" /> 굵게
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyFormat("*", "*", "기울임 텍스트")}
+                  className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold text-[#2C332C] hover:bg-white"
+                  title="기울임"
+                >
+                  <Italic className="h-3.5 w-3.5" /> 기울임
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyFormat("~~", "~~", "취소선 텍스트")}
+                  className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold text-[#2C332C] hover:bg-white"
+                  title="취소선"
+                >
+                  <Strikethrough className="h-3.5 w-3.5" /> 취소선
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyFormat("==", "==", "강조 문구")}
+                  className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold text-[#E48C35] hover:bg-white"
+                  title="형광펜 강조"
+                >
+                  <Highlighter className="h-3.5 w-3.5" /> 형광펜
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyFormat("\n> ", "\n", "인용 문구")}
+                  className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold text-[#2C332C] hover:bg-white"
+                  title="인용구"
+                >
+                  <Quote className="h-3.5 w-3.5" /> 인용구
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    applyFormat(
+                      "\n[spoiler]\n",
+                      "\n[/spoiler]\n",
+                      "스포일러 내용을 입력하세요"
+                    )
+                  }
+                  className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold text-[#2C332C] hover:bg-white"
+                  title="스포일러 접기"
+                >
+                  <EyeOff className="h-3.5 w-3.5" /> 스포일러
+                </button>
+              </div>
+              <textarea
+                ref={bodyRef}
+                required
+                rows={9}
+                value={wBody}
+                onChange={(e) => setWBody(e.target.value)}
+                placeholder="자유롭게 이야기를 작성해 보세요. 위 버튼으로 굵게, 형광펜, 인용구, 스포일러 접기를 넣을 수 있어요."
+                className="w-full resize-y p-4 text-base leading-relaxed outline-none"
+              />
+            </div>
+
+            {/* 사진 / GIF / 짧은 동영상 직접 업로드 영역 */}
+            <div className="space-y-3 rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-sm font-extrabold text-[#2C332C]">
+                    사진 · GIF · 짧은 동영상 첨부
+                  </div>
+                  <div className="text-xs text-[#7A847A]">
+                    JPG, PNG, GIF, MP4, WebM, MOV (파일당 최대 30MB, 여러 개 선택 가능)
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={uploadingMedia}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-[#E48C35] px-3.5 py-2 text-xs font-extrabold text-[#E48C35] shadow-2xs transition hover:bg-[#EBCEAE]/25 disabled:opacity-50"
+                >
+                  <ImagePlus className="h-4 w-4" />
+                  {uploadingMedia ? "업로드 중..." : "파일 직접 선택"}
+                </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  multiple
+                  accept="image/*,image/gif,video/mp4,video/webm,video/quicktime"
+                  onChange={handleMediaFiles}
+                  className="hidden"
+                />
+              </div>
+
+              {wMedia.length > 0 && (
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                  {wMedia.map((url, idx) => (
+                    <div
+                      key={idx}
+                      className="group relative overflow-hidden rounded-xl border border-[#EBCEAE] bg-white"
+                    >
+                      {isVideoUrl(url) ? (
+                        <video
+                          src={url}
+                          muted
+                          loop
+                          playsInline
+                          className="h-28 w-full bg-black object-cover"
+                        />
+                      ) : (
+                        <img
+                          src={url}
+                          alt=""
+                          className="h-28 w-full object-cover"
+                        />
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setWMedia((prev) => prev.filter((_, i) => i !== idx))
+                        }
+                        className="absolute right-1.5 top-1.5 rounded-full bg-black/65 p-1 text-white hover:bg-black"
+                        title="첨부 삭제"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex gap-2">
+                <input
+                  value={wMediaUrlInput}
+                  onChange={(e) => setWMediaUrlInput(e.target.value)}
+                  placeholder="또는 외부 이미지/GIF 주소 직접 붙여넣기"
+                  className="flex-1 rounded-xl border border-[#EBCEAE] bg-white px-3 py-2 text-xs outline-none focus:border-[#E48C35]"
+                />
+                <button
+                  type="button"
+                  onClick={addManualMediaUrl}
+                  className="rounded-xl border border-[#EBCEAE] bg-white px-3 py-2 text-xs font-bold text-[#2C332C] hover:border-[#E48C35]"
+                >
+                  추가
+                </button>
+              </div>
+            </div>
+
             <input
               value={wUrl}
               onChange={(e) => setWUrl(e.target.value)}
-              placeholder="외부 링크 URL (선택)"
-              className="w-full rounded-xl border border-[#EBCEAE] px-3.5 py-2.5 text-sm"
+              placeholder="관련 외부 링크 URL (예: X/트위터, 유튜브 링크 - 선택)"
+              className="w-full rounded-xl border border-[#EBCEAE] px-3.5 py-2.5 text-sm outline-none focus:border-[#E48C35]"
             />
-            <label className="flex items-center gap-2 text-sm font-bold">
-              <input
-                type="checkbox"
-                checked={wAdult}
-                onChange={(e) => setWAdult(e.target.checked)}
-              />
-              19+ 성인 전용 게시물로 설정
-            </label>
-            <button
-              type="submit"
-              className="w-full rounded-xl bg-[#E48C35] py-3 text-base font-extrabold text-white"
-            >
-              등록하기
-            </button>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <label className="flex cursor-pointer items-center gap-2 text-sm font-bold text-[#2C332C]">
+                <input
+                  type="checkbox"
+                  checked={wAdult}
+                  onChange={(e) => setWAdult(e.target.checked)}
+                  className="h-4 w-4 accent-[#E48C35]"
+                />
+                19+ 성인 전용 게시물로 설정
+              </label>
+
+              <button
+                type="submit"
+                disabled={uploadingMedia}
+                className="rounded-xl bg-[#E48C35] px-8 py-3 text-base font-extrabold text-white shadow-sm transition hover:bg-[#d47d27] disabled:opacity-50"
+              >
+                {uploadingMedia ? "미디어 업로드 중..." : "등록하기"}
+              </button>
+            </div>
           </form>
         </div>
       )}
 
       {/* 게시글 상세 모달 */}
       {active && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
+          <div className="max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
             <div className="mb-2 flex items-center justify-between">
-              <span className="rounded-md border border-[#EBCEAE] bg-[#FAF8F5] px-2.5 py-0.5 text-xs font-bold text-[#E48C35]">
-                {active.prefix_tag}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="rounded-md border border-[#EBCEAE] bg-[#FAF8F5] px-2.5 py-0.5 text-xs font-bold text-[#E48C35]">
+                  {active.prefix_tag}
+                </span>
+                {active.is_adult && (
+                  <span className="rounded-md bg-red-50 px-2 py-0.5 text-xs font-extrabold text-red-500">
+                    19+
+                  </span>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={() => setActive(null)}
-                className="text-sm font-bold text-[#7A847A]"
+                className="text-sm font-bold text-[#7A847A] hover:text-[#2C332C]"
               >
                 닫기
               </button>
             </div>
-            <h2 className="text-xl font-extrabold">{active.title}</h2>
+            <h2 className="text-xl font-extrabold text-[#2C332C]">
+              {active.title}
+            </h2>
             <div className="mt-1 text-sm text-[#7A847A]">
               작성자: {active.author_nickname}
             </div>
-            <p className="mt-4 whitespace-pre-wrap text-base leading-relaxed">
-              {active.content}
-            </p>
+
+            <div className="mt-4">
+              <FormattedContent text={active.content} />
+            </div>
+
             {Array.isArray(active.image_urls) &&
-              active.image_urls.map((src: string, idx: number) => (
-                <img
-                  key={idx}
-                  src={src}
-                  alt=""
-                  className="mt-3 w-full rounded-xl object-cover"
-                />
-              ))}
+              active.image_urls.map((src: string, idx: number) =>
+                isVideoUrl(src) ? (
+                  <video
+                    key={idx}
+                    src={src}
+                    controls
+                    playsInline
+                    className="mt-4 max-h-[520px] w-full rounded-xl bg-black object-contain"
+                  />
+                ) : (
+                  <img
+                    key={idx}
+                    src={src}
+                    alt=""
+                    className="mt-4 w-full rounded-xl object-cover"
+                  />
+                )
+              )}
+
+            {active.external_url && (
+              <a
+                href={active.external_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-4 block truncate rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3.5 py-2.5 text-xs font-bold text-[#E48C35] hover:underline"
+              >
+                🔗 관련 링크: {active.external_url}
+              </a>
+            )}
 
             <div className="mt-5 flex items-center gap-2 border-t border-[#EBCEAE] pt-4">
               <button
@@ -919,7 +1321,7 @@ export default function Home() {
                   setActive({ ...active, like_count: next });
                   loadPosts();
                 }}
-                className="flex items-center gap-1.5 rounded-xl border border-[#EBCEAE] px-3.5 py-2 text-sm font-extrabold text-[#E48C35]"
+                className="flex items-center gap-1.5 rounded-xl border border-[#EBCEAE] px-3.5 py-2 text-sm font-extrabold text-[#E48C35] hover:bg-[#FAF8F5]"
               >
                 <ThumbsUp className="h-4 w-4" /> 추천 ({active.like_count || 0})
               </button>
