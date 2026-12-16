@@ -212,6 +212,10 @@ export default function Home() {
     : BOARD_TAGS.filter((t) => t !== "전체");
 
   function handleCategoryChange(nextCat: string) {
+    if (nextCat.startsWith("notice") && !isAdmin) {
+      alert("공지사항은 관리자만 작성할 수 있습니다.");
+      return;
+    }
     setWCat(nextCat);
     if (nextCat.startsWith("notice")) {
       setWTag(NOTICE_TAGS[0]);
@@ -230,6 +234,10 @@ export default function Home() {
   }
 
   function openWriteModal() {
+    if (main === "notice" && !isAdmin) {
+      alert("공지사항은 관리자만 작성할 수 있습니다.");
+      return;
+    }
     let targetCat = "dmd-bl";
     if (sub && sub !== "all" && sub !== "notice-adult") {
       targetCat = sub;
@@ -424,6 +432,7 @@ export default function Home() {
   const activeCat = CATS.find((c) => c.id === main) || CATS[0];
   const isDefaultHome = main === "all" && sub === "all" && !q.trim();
   const filterTags = main === "notice" ? ["전체", ...NOTICE_TAGS] : BOARD_TAGS;
+  const canWriteHere = !!user && (main !== "notice" || isAdmin);
 
   const filtered = useMemo(() => {
     return posts.filter((p) => {
@@ -500,6 +509,10 @@ export default function Home() {
   async function submitPost(e: React.FormEvent) {
     e.preventDefault();
     if (!user) return;
+    if (wCat.startsWith("notice") && !isAdmin) {
+      alert("공지사항은 관리자만 작성할 수 있습니다.");
+      return;
+    }
     if (uploadingMedia) {
       alert("미디어 업로드가 끝날 때까지 잠시만 기다려 주세요.");
       return;
@@ -766,7 +779,7 @@ export default function Home() {
               )}
             </div>
 
-            {user && (
+            {canWriteHere ? (
               <button
                 type="button"
                 onClick={openWriteModal}
@@ -774,6 +787,13 @@ export default function Home() {
               >
                 <PenSquare className="h-4 w-4" /> 글쓰기
               </button>
+            ) : (
+              user &&
+              main === "notice" && (
+                <div className="rounded-2xl border border-[#EBCEAE] bg-white px-4 py-3 text-center text-xs font-bold text-[#7A847A]">
+                  공지사항은 관리자만 작성할 수 있습니다.
+                </div>
+              )
             )}
           </aside>
 
