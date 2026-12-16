@@ -33,42 +33,40 @@ const CATS = [
     id: "notice",
     name: "공지",
     subs: [
-      { id: "notice-general", name: "공지" },
-      { id: "notice-adult", name: "성인인증" },
+      { id: "notice-general", name: "일반 공지" },
+      { id: "notice-adult", name: "19+ 성인인증 신청" },
     ],
   },
   {
-    id: "domestic",
-    name: "국내",
+    id: "dmd",
+    name: "DMD",
     subs: [
-      { id: "domestic-singer", name: "가수" },
-      { id: "domestic-actor", name: "배우" },
+      { id: "dmd-bl", name: "BL" },
+      { id: "dmd-gl", name: "GL" },
+      { id: "dmd-etc", name: "기타" },
     ],
   },
   {
-    id: "overseas",
-    name: "해외",
+    id: "gmm",
+    name: "GMM",
     subs: [
-      { id: "overseas-blgl", name: "BL&GL" },
-      { id: "overseas-etc", name: "기타" },
+      { id: "gmm-bl", name: "BL" },
+      { id: "gmm-gl", name: "GL" },
+      { id: "gmm-etc", name: "기타" },
+    ],
+  },
+  {
+    id: "etc",
+    name: "ETC",
+    subs: [
+      { id: "etc-bl", name: "BL" },
+      { id: "etc-gl", name: "GL" },
+      { id: "etc-etc", name: "기타" },
     ],
   },
 ];
 
-const BOARD_SUB_TAGS = ["떡밥&정보", "후기", "잡담"];
-const NOTICE_SUB_TAGS = ["공지", "안내", "이벤트", "점검"];
-
-function getCategoryLabels(catCode: string) {
-  const map: Record<string, string> = {
-    "notice-general": "공지 · 공지",
-    "notice-adult": "공지 · 성인인증",
-    "domestic-singer": "국내 · 가수",
-    "domestic-actor": "국내 · 배우",
-    "overseas-blgl": "해외 · BL&GL",
-    "overseas-etc": "해외 · 기타",
-  };
-  return map[catCode] || "";
-}
+const TAGS = ["전체", "떡밥/정보", "짤털이", "팬아트", "후기", "잡담"];
 
 function isVideoUrl(url: string) {
   return /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url);
@@ -165,6 +163,7 @@ function FormattedContent({ text }: { text: string }) {
 export default function Home() {
   const [posts, setPosts] = useState<any[]>([]);
   const [bannerUrl, setBannerUrl] = useState("/moa%20logo.png");
+  const [logoUrl, setLogoUrl] = useState("/moa%20logo.png");
   const [user, setUser] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
   const [nickname, setNickname] = useState<string>("");
@@ -190,9 +189,8 @@ export default function Home() {
   const [previewAdultForm, setPreviewAdultForm] = useState(false);
 
   const [writeModal, setWriteModal] = useState(false);
-  const [wMain, setWMain] = useState("domestic");
-  const [wSub, setWSub] = useState("domestic-singer");
-  const [wTag, setWTag] = useState("떡밥&정보");
+  const [wCat, setWCat] = useState("dmd-bl");
+  const [wTag, setWTag] = useState("잡담");
   const [wTitle, setWTitle] = useState("");
   const [wBody, setWBody] = useState("");
   const [wMedia, setWMedia] = useState<string[]>([]);
@@ -207,38 +205,6 @@ export default function Home() {
   const [comments, setComments] = useState<any[]>([]);
   const [cText, setCText] = useState("");
 
-  const writeMainOptions = useMemo(() => {
-    return CATS.filter((c) => c.id !== "all" && (c.id !== "notice" || isAdmin));
-  }, [isAdmin]);
-
-  const writeSubOptions = useMemo(() => {
-    const found = CATS.find((c) => c.id === wMain);
-    if (!found) return [];
-    return found.subs.filter((s) => s.id !== "notice-adult");
-  }, [wMain]);
-
-  const isNoticeWrite = wMain === "notice";
-  const writeTagOptions = isNoticeWrite ? NOTICE_SUB_TAGS : BOARD_SUB_TAGS;
-
-  function handleWMainChange(nextMain: string) {
-    if (nextMain === "notice" && !isAdmin) {
-      alert("공지사항은 관리자만 작성할 수 있습니다.");
-      return;
-    }
-    setWMain(nextMain);
-    const found = CATS.find((c) => c.id === nextMain);
-    const firstValidSub = found?.subs.find((s) => s.id !== "notice-adult");
-    if (firstValidSub) {
-      setWSub(firstValidSub.id);
-    }
-    if (nextMain === "notice") {
-      setWTag(NOTICE_SUB_TAGS[0]);
-      setWAdult(false);
-    } else if (NOTICE_SUB_TAGS.includes(wTag)) {
-      setWTag(BOARD_SUB_TAGS[0]);
-    }
-  }
-
   function goHome() {
     setMain("all");
     setSub("all");
@@ -248,41 +214,13 @@ export default function Home() {
   }
 
   function openWriteModal() {
-    if (main === "notice" && !isAdmin) {
-      alert("공지사항은 관리자만 작성할 수 있습니다.");
-      return;
+    if (sub && sub !== "all" && sub !== "notice-adult") {
+      setWCat(sub);
+    } else if (main !== "all") {
+      const found = CATS.find((c) => c.id === main);
+      const validSub = found?.subs.find((s) => s.id !== "notice-adult");
+      if (validSub) setWCat(validSub.id);
     }
-
-    let targetMain = "domestic";
-    let targetSub = "domestic-singer";
-
-    if (main !== "all") {
-      targetMain = main;
-      if (targetMain === "notice" && !isAdmin) {
-        targetMain = "domestic";
-      }
-      const found = CATS.find((c) => c.id === targetMain);
-      const validSubs =
-        found?.subs.filter((s) => s.id !== "notice-adult") || [];
-      const matchedSub = validSubs.find((s) => s.id === sub);
-      targetSub = matchedSub
-        ? matchedSub.id
-        : validSubs[0]?.id || "domestic-singer";
-    }
-
-    setWMain(targetMain);
-    setWSub(targetSub);
-
-    if (targetMain === "notice") {
-      setWTag(NOTICE_SUB_TAGS[0]);
-      setWAdult(false);
-    } else {
-      setWTag(
-        tag !== "전체" && BOARD_SUB_TAGS.includes(tag) ? tag : BOARD_SUB_TAGS[0]
-      );
-      setWAdult(false);
-    }
-
     setWriteModal(true);
   }
 
@@ -379,6 +317,7 @@ export default function Home() {
       .eq("id", "default")
       .maybeSingle();
     if (data?.main_banner_url) setBannerUrl(data.main_banner_url);
+    if (data?.logo_url) setLogoUrl(data.logo_url);
   }
 
   async function syncAuthUser(currentUser: any) {
@@ -461,11 +400,6 @@ export default function Home() {
 
   const activeCat = CATS.find((c) => c.id === main) || CATS[0];
   const isDefaultHome = main === "all" && sub === "all" && !q.trim();
-  const filterTags =
-    main === "notice"
-      ? ["전체", ...NOTICE_SUB_TAGS]
-      : ["전체", ...BOARD_SUB_TAGS];
-  const canWriteHere = !!user && (main !== "notice" || isAdmin);
 
   const filtered = useMemo(() => {
     return posts.filter((p) => {
@@ -542,10 +476,6 @@ export default function Home() {
   async function submitPost(e: React.FormEvent) {
     e.preventDefault();
     if (!user) return;
-    if ((wMain === "notice" || wSub.startsWith("notice")) && !isAdmin) {
-      alert("공지사항은 관리자만 작성할 수 있습니다.");
-      return;
-    }
     if (uploadingMedia) {
       alert("미디어 업로드가 끝날 때까지 잠시만 기다려 주세요.");
       return;
@@ -558,13 +488,13 @@ export default function Home() {
     const { error } = await supabase.from("posts").insert({
       user_id: user.id,
       author_nickname: nickname || "회원",
-      category: wSub,
+      category: wCat,
       prefix_tag: wTag,
       title: wTitle.trim(),
       content: wBody.trim(),
       image_urls: finalMedia,
       external_url: wUrl.trim() || null,
-      is_adult: isNoticeWrite ? false : wAdult,
+      is_adult: wAdult,
     });
     if (error) {
       alert("글 등록 실패: " + error.message);
@@ -605,28 +535,33 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#2C332C]">
-      {/* 1. 전체 와이드형 상단 헤더 (#F7D070) */}
-      <header className="w-full border-b border-[#E6BE5C] bg-[#F7D070]">
-        <div className="mx-auto flex w-full max-w-[1680px] items-center justify-center px-4 py-4 sm:px-6 lg:px-10">
+      {/* 1. 상단 헤더: 클릭 시 메인 홈으로 복귀 */}
+      <header className="border-b border-[#EBCEAE] bg-white/85 backdrop-blur-xs">
+        <div className="mx-auto flex max-w-6xl items-center justify-center px-4 py-4">
           <button
             type="button"
             onClick={goHome}
-            className="flex flex-col items-center justify-center rounded-xl px-6 py-1 transition hover:opacity-80"
+            className="group flex items-center gap-3 rounded-xl px-3 py-1 transition hover:opacity-85"
             title="메인 홈으로 이동"
           >
-            <span className="text-2xl font-extrabold leading-tight tracking-tight text-[#111111]">
+            <img
+              src={logoUrl}
+              alt="moa logo"
+              className="h-10 w-10 rounded-xl border border-[#EBCEAE] object-cover"
+            />
+            <span className="text-2xl font-extrabold tracking-tight text-[#2C332C]">
               모아
             </span>
-            <span className="mt-0.5 text-xs font-extrabold tracking-[0.22em] text-[#111111]/85">
+            <span className="text-sm font-extrabold tracking-widest text-[#E48C35]">
               MOA
             </span>
           </button>
         </div>
       </header>
 
-      {/* 2. 전체 와이드형 게시판 네비게이션 바 (헤더와 동일한 가로 폭) */}
-      <div className="w-full border-b border-[#EBCEAE] bg-white shadow-[0_2px_10px_rgba(228,140,53,0.04)]">
-        <nav className="mx-auto w-full max-w-[1680px] px-4 py-2.5 sm:px-6 lg:px-10">
+      <div className="mx-auto max-w-6xl space-y-5 px-4 py-5">
+        {/* 2. 상단 헤더 아래 길게 펼쳐진 게시판 네비게이션 영역 */}
+        <nav className="rounded-2xl border border-[#EBCEAE] bg-white p-2.5 shadow-[0_2px_12px_rgba(228,140,53,0.05)]">
           <div className="flex flex-wrap items-center gap-2">
             {CATS.map((c) => (
               <button
@@ -635,7 +570,6 @@ export default function Home() {
                 onClick={() => {
                   setMain(c.id);
                   setSub(c.subs[0]?.id || "all");
-                  setTag("전체");
                 }}
                 className={`rounded-xl px-4 py-2 text-sm font-extrabold transition ${
                   main === c.id
@@ -654,10 +588,7 @@ export default function Home() {
                 <button
                   key={s.id}
                   type="button"
-                  onClick={() => {
-                    setSub(s.id);
-                    setTag("전체");
-                  }}
+                  onClick={() => setSub(s.id)}
                   className={`rounded-full border px-3.5 py-1.5 text-sm font-bold transition ${
                     sub === s.id
                       ? "border-[#E48C35] bg-[#EBCEAE]/30 text-[#E48C35]"
@@ -670,18 +601,16 @@ export default function Home() {
             </div>
           )}
         </nav>
-      </div>
 
-      {/* 3. 와이드 3컬럼 본문: 좌측(290px) · 중앙(넓게 확장) · 우측(310px) */}
-      <div className="mx-auto w-full max-w-[1680px] px-4 py-6 sm:px-6 lg:px-10">
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[290px_minmax(0,1fr)_310px]">
+        {/* 3. 게시판 아래: 로그인 영역 + 이미지(메인) 영역 + 인기글 영역 나란히 배치 */}
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
           {/* 좌측: 로그인 / 회원 / 글쓰기 영역 */}
-          <aside className="space-y-4">
-            <div className="rounded-2xl border border-[#EBCEAE] bg-white p-5 shadow-[0_2px_12px_rgba(228,140,53,0.05)]">
+          <aside className="space-y-3.5 lg:col-span-3">
+            <div className="rounded-2xl border border-[#EBCEAE] bg-white p-4 shadow-[0_2px_12px_rgba(228,140,53,0.05)]">
               {user ? (
-                <div className="space-y-3.5 text-base">
+                <div className="space-y-3 text-base">
                   <div className="flex items-center justify-between">
-                    <span className="text-lg font-extrabold text-[#2C332C]">
+                    <span className="font-extrabold text-[#2C332C]">
                       {nickname}
                     </span>
                     <button
@@ -720,7 +649,7 @@ export default function Home() {
                   </div>
                 </div>
               ) : (
-                <form onSubmit={handleAuth} className="space-y-3 text-sm">
+                <form onSubmit={handleAuth} className="space-y-2.5 text-sm">
                   <div className="mb-1 flex gap-1 rounded-xl bg-[#FAF8F5] p-1 text-sm font-bold">
                     <button
                       type="button"
@@ -809,7 +738,7 @@ export default function Home() {
               )}
             </div>
 
-            {canWriteHere ? (
+            {user && (
               <button
                 type="button"
                 onClick={openWriteModal}
@@ -817,21 +746,14 @@ export default function Home() {
               >
                 <PenSquare className="h-4 w-4" /> 글쓰기
               </button>
-            ) : (
-              user &&
-              main === "notice" && (
-                <div className="rounded-2xl border border-[#EBCEAE] bg-white px-4 py-3.5 text-center text-xs font-bold text-[#7A847A]">
-                  공지사항은 관리자만 작성할 수 있습니다.
-                </div>
-              )
             )}
           </aside>
 
-          {/* 중앙: 메인 이미지(배너) 또는 넓어진 게시판 글 목록 영역 */}
-          <main className="min-w-0 space-y-4">
+          {/* 중앙: 메인 이미지(배너) 또는 게시판 글 목록 영역 */}
+          <main className="space-y-4 lg:col-span-6">
             {isDefaultHome ? (
               <section className="overflow-hidden rounded-2xl border border-[#EBCEAE] bg-white shadow-[0_4px_20px_rgba(228,140,53,0.08)]">
-                <div className="aspect-[16/10] max-h-[580px] w-full bg-[#FAF8F5]">
+                <div className="aspect-[4/3] max-h-[480px] w-full bg-[#FAF8F5]">
                   <img
                     src={bannerUrl}
                     alt="메인 배너 이미지"
@@ -840,7 +762,7 @@ export default function Home() {
                 </div>
               </section>
             ) : sub === "notice-adult" ? (
-              <div className="space-y-3.5 rounded-2xl border border-[#EBCEAE] bg-white p-6">
+              <div className="space-y-3.5 rounded-2xl border border-[#EBCEAE] bg-white p-5">
                 <div className="flex items-center justify-between">
                   <h2 className="text-lg font-extrabold">
                     19+ 성인인증 신청 안내
@@ -887,12 +809,12 @@ export default function Home() {
               <>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex flex-wrap gap-1.5">
-                    {filterTags.map((t) => (
+                    {TAGS.map((t) => (
                       <button
                         key={t}
                         type="button"
                         onClick={() => setTag(t)}
-                        className={`rounded-lg px-3.5 py-1.5 text-sm font-bold ${
+                        className={`rounded-lg px-3 py-1.5 text-sm font-bold ${
                           tag === t
                             ? "bg-[#2C332C] text-white"
                             : "border border-[#EBCEAE] bg-white text-[#7A847A]"
@@ -925,21 +847,20 @@ export default function Home() {
                 </div>
 
                 {filtered.length === 0 ? (
-                  <div className="rounded-2xl border border-[#EBCEAE] bg-white py-16 text-center text-base text-[#7A847A]">
+                  <div className="rounded-2xl border border-[#EBCEAE] bg-white py-14 text-center text-base text-[#7A847A]">
                     조건에 맞는 게시글이 없습니다.
                   </div>
                 ) : (
                   <div
                     className={
                       mode === "card"
-                        ? "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
-                        : "space-y-3.5"
+                        ? "grid grid-cols-1 gap-3.5 sm:grid-cols-2"
+                        : "space-y-3"
                     }
                   >
                     {filtered.map((p) => {
                       const locked = p.is_adult && !canAdult;
                       const firstMedia = !locked ? p.image_urls?.[0] : null;
-                      const catLabel = getCategoryLabels(p.category);
                       return (
                         <article
                           key={p.id}
@@ -956,14 +877,9 @@ export default function Home() {
                               .order("created_at");
                             setComments(data || []);
                           }}
-                          className="cursor-pointer rounded-2xl border border-[#EBCEAE] bg-white p-5 transition hover:border-[#E48C35]"
+                          className="cursor-pointer rounded-2xl border border-[#EBCEAE] bg-white p-4 transition hover:border-[#E48C35]"
                         >
-                          <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
-                            {catLabel && (
-                              <span className="rounded-md bg-[#EBCEAE]/35 px-2.5 py-0.5 font-bold text-[#7A5630]">
-                                {catLabel}
-                              </span>
-                            )}
+                          <div className="mb-2 flex items-center gap-2 text-xs">
                             <span className="rounded-md border border-[#EBCEAE] bg-[#FAF8F5] px-2.5 py-0.5 font-bold text-[#E48C35]">
                               {p.prefix_tag || "잡담"}
                             </span>
@@ -976,7 +892,7 @@ export default function Home() {
                               {p.author_nickname}
                             </span>
                           </div>
-                          <h3 className="text-lg font-extrabold text-[#2C332C]">
+                          <h3 className="text-base font-extrabold text-[#2C332C]">
                             {locked
                               ? "19세 성인인증 회원만 열람 가능합니다."
                               : p.title}
@@ -988,13 +904,13 @@ export default function Home() {
                                 muted
                                 loop
                                 playsInline
-                                className="mt-3.5 max-h-[420px] w-full rounded-xl bg-black object-cover"
+                                className="mt-3 h-48 w-full rounded-xl bg-black object-cover"
                               />
                             ) : (
                               <img
                                 src={firstMedia}
                                 alt=""
-                                className="mt-3.5 max-h-[420px] w-full rounded-xl object-cover"
+                                className="mt-3 h-48 w-full rounded-xl object-cover"
                               />
                             ))}
                           <div className="mt-3 flex items-center gap-3 text-sm font-bold text-[#7A847A]">
@@ -1017,10 +933,10 @@ export default function Home() {
             )}
           </main>
 
-          {/* 우측: 인기글 TOP 5 + 검색 영역 (310px로 확장) */}
-          <aside className="space-y-4">
-            <div className="rounded-2xl border border-[#EBCEAE] bg-white p-5 shadow-[0_2px_12px_rgba(228,140,53,0.05)]">
-              <h3 className="mb-3.5 flex items-center gap-1.5 text-base font-extrabold">
+          {/* 우측: 인기글 TOP 5 + 검색 영역 */}
+          <aside className="space-y-3.5 lg:col-span-3">
+            <div className="rounded-2xl border border-[#EBCEAE] bg-white p-4 shadow-[0_2px_12px_rgba(228,140,53,0.05)]">
+              <h3 className="mb-3 flex items-center gap-1.5 text-base font-extrabold">
                 <Flame className="h-4 w-4 text-[#E48C35]" /> 인기글 TOP 5
               </h3>
               {topPosts.length === 0 ? (
@@ -1048,7 +964,7 @@ export default function Home() {
                             .order("created_at");
                           setComments(data || []);
                         }}
-                        className="flex cursor-pointer items-center justify-between gap-2.5 text-sm hover:text-[#E48C35]"
+                        className="flex cursor-pointer items-center justify-between gap-2 text-sm hover:text-[#E48C35]"
                       >
                         <div className="min-w-0 flex-1 truncate font-medium">
                           <span className="mr-1.5 font-extrabold text-[#E48C35]">
@@ -1058,14 +974,14 @@ export default function Home() {
                         </div>
                         {thumb &&
                           (isVideoUrl(thumb) ? (
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#EBCEAE] bg-[#FAF8F5] text-[#E48C35]">
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#EBCEAE] bg-[#FAF8F5] text-[#E48C35]">
                               <Film className="h-4 w-4" />
                             </div>
                           ) : (
                             <img
                               src={thumb}
                               alt=""
-                              className="h-10 w-10 shrink-0 rounded-lg border border-[#EBCEAE] object-cover"
+                              className="h-9 w-9 shrink-0 rounded-lg border border-[#EBCEAE] object-cover"
                             />
                           ))}
                       </div>
@@ -1075,11 +991,11 @@ export default function Home() {
               )}
             </div>
 
-            <div className="rounded-2xl border border-[#EBCEAE] bg-white p-4 shadow-[0_2px_12px_rgba(228,140,53,0.05)]">
+            <div className="rounded-2xl border border-[#EBCEAE] bg-white p-3.5 shadow-[0_2px_12px_rgba(228,140,53,0.05)]">
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="게시글 제목 · 내용 검색"
+                placeholder="검색"
                 className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm outline-none focus:border-[#E48C35]"
               />
             </div>
@@ -1087,7 +1003,7 @@ export default function Home() {
         </div>
       </div>
 
-      {/* 넓은 글쓰기 모달 + 대/중/소 3단 게시판 선택 */}
+      {/* 넓은 글쓰기 모달 + 텍스트 서식 + 사진/GIF/짧은 동영상 직접 업로드 */}
       {writeModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
           <form
@@ -1107,58 +1023,34 @@ export default function Home() {
               </button>
             </div>
 
-            {/* 대분류 · 중분류 · 소분류 3단 선택 */}
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-              <div>
-                <label className="mb-1 block text-xs font-bold text-[#7A847A]">
-                  대분류
-                </label>
-                <select
-                  value={wMain}
-                  onChange={(e) => handleWMainChange(e.target.value)}
-                  className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm font-bold outline-none focus:border-[#E48C35]"
-                >
-                  {writeMainOptions.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-bold text-[#7A847A]">
-                  중분류
-                </label>
-                <select
-                  value={wSub}
-                  onChange={(e) => setWSub(e.target.value)}
-                  className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm font-bold outline-none focus:border-[#E48C35]"
-                >
-                  {writeSubOptions.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-bold text-[#7A847A]">
-                  소분류
-                </label>
-                <select
-                  value={wTag}
-                  onChange={(e) => setWTag(e.target.value)}
-                  className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm font-bold outline-none focus:border-[#E48C35]"
-                >
-                  {writeTagOptions.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <select
+                value={wCat}
+                onChange={(e) => setWCat(e.target.value)}
+                className="rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm font-bold outline-none focus:border-[#E48C35]"
+              >
+                {isAdmin && <option value="notice-general">공지 · 일반</option>}
+                <option value="dmd-bl">DMD · BL</option>
+                <option value="dmd-gl">DMD · GL</option>
+                <option value="dmd-etc">DMD · 기타</option>
+                <option value="gmm-bl">GMM · BL</option>
+                <option value="gmm-gl">GMM · GL</option>
+                <option value="gmm-etc">GMM · 기타</option>
+                <option value="etc-bl">ETC · BL</option>
+                <option value="etc-gl">ETC · GL</option>
+                <option value="etc-etc">ETC · 기타</option>
+              </select>
+              <select
+                value={wTag}
+                onChange={(e) => setWTag(e.target.value)}
+                className="rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm font-bold outline-none focus:border-[#E48C35]"
+              >
+                {TAGS.filter((t) => t !== "전체").map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <input
@@ -1253,7 +1145,7 @@ export default function Home() {
                   type="button"
                   disabled={uploadingMedia}
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#E48C35] bg-white px-3.5 py-2 text-xs font-extrabold text-[#E48C35] shadow-2xs transition hover:bg-[#EBCEAE]/25 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-[#E48C35] px-3.5 py-2 text-xs font-extrabold text-[#E48C35] shadow-2xs transition hover:bg-[#EBCEAE]/25 disabled:opacity-50"
                 >
                   <ImagePlus className="h-4 w-4" />
                   {uploadingMedia ? "업로드 중..." : "파일 직접 선택"}
@@ -1330,26 +1222,20 @@ export default function Home() {
             />
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              {!isNoticeWrite ? (
-                <label className="flex cursor-pointer items-center gap-2 text-sm font-bold text-[#2C332C]">
-                  <input
-                    type="checkbox"
-                    checked={wAdult}
-                    onChange={(e) => setWAdult(e.target.checked)}
-                    className="h-4 w-4 accent-[#E48C35]"
-                  />
-                  19+ 성인 전용 게시물로 설정
-                </label>
-              ) : (
-                <span className="text-xs font-medium text-[#7A847A]">
-                  공지사항은 전체 회원에게 공개됩니다.
-                </span>
-              )}
+              <label className="flex cursor-pointer items-center gap-2 text-sm font-bold text-[#2C332C]">
+                <input
+                  type="checkbox"
+                  checked={wAdult}
+                  onChange={(e) => setWAdult(e.target.checked)}
+                  className="h-4 w-4 accent-[#E48C35]"
+                />
+                19+ 성인 전용 게시물로 설정
+              </label>
 
               <button
                 type="submit"
                 disabled={uploadingMedia}
-                className="ml-auto rounded-xl bg-[#E48C35] px-8 py-3 text-base font-extrabold text-white shadow-sm transition hover:bg-[#d47d27] disabled:opacity-50"
+                className="rounded-xl bg-[#E48C35] px-8 py-3 text-base font-extrabold text-white shadow-sm transition hover:bg-[#d47d27] disabled:opacity-50"
               >
                 {uploadingMedia ? "미디어 업로드 중..." : "등록하기"}
               </button>
@@ -1361,14 +1247,9 @@ export default function Home() {
       {/* 게시글 상세 모달 */}
       {active && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
-          <div className="max-h-[88vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
+          <div className="max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
             <div className="mb-2 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                {getCategoryLabels(active.category) && (
-                  <span className="rounded-md bg-[#EBCEAE]/35 px-2.5 py-0.5 text-xs font-bold text-[#7A5630]">
-                    {getCategoryLabels(active.category)}
-                  </span>
-                )}
                 <span className="rounded-md border border-[#EBCEAE] bg-[#FAF8F5] px-2.5 py-0.5 text-xs font-bold text-[#E48C35]">
                   {active.prefix_tag}
                 </span>
@@ -1405,7 +1286,7 @@ export default function Home() {
                     src={src}
                     controls
                     playsInline
-                    className="mt-4 max-h-[560px] w-full rounded-xl bg-black object-contain"
+                    className="mt-4 max-h-[520px] w-full rounded-xl bg-black object-contain"
                   />
                 ) : (
                   <img
