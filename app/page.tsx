@@ -181,6 +181,7 @@ export default function Home() {
   const [likedPostIds, setLikedPostIds] = useState<Set<string>>(new Set());
   const [likeBusy, setLikeBusy] = useState(false);
 
+  const [siteTitle, setSiteTitle] = useState("");
   const [bannerUrl, setBannerUrl] = useState("/moa%20logo.png");
   const [user, setUser] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
@@ -612,6 +613,12 @@ export default function Home() {
       .eq("id", "default")
       .maybeSingle();
     if (data?.main_banner_url) setBannerUrl(data.main_banner_url);
+    if (data?.site_title) {
+      setSiteTitle(data.site_title);
+      if (typeof document !== "undefined") {
+        document.title = data.site_title;
+      }
+    }
   }
 
   async function syncAuthUser(currentUser: any) {
@@ -868,9 +875,20 @@ export default function Home() {
     alert("성인인증 신청이 접수되었습니다.");
   }
 
+  // 사이트 타이틀이 "모두의 마음을 모아 : MOA"처럼 ':'로 나뉘면 위/아래로, 아니면 단일 타이틀로 표시
+  const titleParts = useMemo(() => {
+    const raw = siteTitle.trim();
+    if (!raw) return { main: "모아", sub: "MOA" };
+    if (raw.includes(":")) {
+      const [left, ...rest] = raw.split(":");
+      return { main: left.trim(), sub: rest.join(":").trim() };
+    }
+    return { main: raw, sub: "" };
+  }, [siteTitle]);
+
   return (
     <div className="min-h-screen w-full bg-[#FAF8F5] text-[#2C332C]">
-      {/* 1. 상단 헤더: 구분선 없이 면색(#F7D070)만 유지 + 한글·영문 타이틀 모두 흰색 */}
+      {/* 1. 상단 헤더: 관리자 설정의 사이트 타이틀과 실시간 연동 */}
       <header className="w-full bg-[#F7D070]">
         <div className="flex w-full items-center justify-center px-3 py-5 sm:px-4">
           <button
@@ -880,11 +898,13 @@ export default function Home() {
             title="메인 홈으로 이동"
           >
             <span className="text-2xl font-extrabold leading-tight tracking-tight text-white">
-              모아
+              {titleParts.main}
             </span>
-            <span className="mt-0.5 text-xs font-extrabold tracking-[0.22em] text-white">
-              MOA
-            </span>
+            {titleParts.sub && (
+              <span className="mt-0.5 text-xs font-extrabold tracking-[0.22em] text-white">
+                {titleParts.sub}
+              </span>
+            )}
           </button>
         </div>
       </header>
@@ -937,7 +957,7 @@ export default function Home() {
         </nav>
       </div>
 
-      {/* 3. 풀와이드 3컬럼 본문: 사이 간격(gap-3)을 좁히고 중앙 메인·게시판을 더 넓게 확장 */}
+      {/* 3. 풀와이드 3컬럼 본문 */}
       <div className="w-full px-3 py-4 sm:px-4">
         <div className="grid w-full grid-cols-1 items-start gap-3 lg:grid-cols-[235px_minmax(0,1fr)_250px]">
           {/* 좌측 끝: 로그인 / 회원 / 글쓰기 영역 */}
@@ -1092,7 +1112,7 @@ export default function Home() {
             )}
           </aside>
 
-          {/* 중앙: 더 넓어진 메인 이미지(배너) 및 게시판 글 목록 영역 */}
+          {/* 중앙: 메인 이미지(배너) 및 게시판 글 목록 영역 */}
           <main className="min-w-0 space-y-3.5">
             {isDefaultHome ? (
               <section className="overflow-hidden rounded-2xl border border-[#EBCEAE] bg-white shadow-[0_4px_20px_rgba(228,140,53,0.08)]">
@@ -1366,7 +1386,7 @@ export default function Home() {
         </div>
       </div>
 
-      {/* 넓은 글쓰기 / 수정 모달 + 대/중/소 3단 게시판 선택 */}
+      {/* 넓은 글쓰기 / 수정 모달 */}
       {writeModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
           <form
