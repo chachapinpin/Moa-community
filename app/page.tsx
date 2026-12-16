@@ -341,18 +341,18 @@ export default function Home() {
           <button
             type="button"
             onClick={goHome}
-            className="group flex items-center gap-2.5 rounded-xl px-3 py-1 transition hover:opacity-85"
+            className="group flex items-center gap-3 rounded-xl px-3 py-1 transition hover:opacity-85"
             title="메인 홈으로 이동"
           >
             <img
               src={logoUrl}
               alt="moa logo"
-              className="h-9 w-9 rounded-xl border border-[#EBCEAE] object-cover"
+              className="h-10 w-10 rounded-xl border border-[#EBCEAE] object-cover"
             />
-            <span className="text-xl font-extrabold tracking-tight text-[#2C332C]">
+            <span className="text-2xl font-extrabold tracking-tight text-[#2C332C]">
               모아
             </span>
-            <span className="text-xs font-extrabold tracking-widest text-[#E48C35]">
+            <span className="text-sm font-extrabold tracking-widest text-[#E48C35]">
               MOA
             </span>
           </button>
@@ -361,8 +361,8 @@ export default function Home() {
 
       <div className="mx-auto max-w-6xl space-y-5 px-4 py-5">
         {/* 2. 상단 헤더 아래 길게 펼쳐진 게시판 네비게이션 영역 */}
-        <nav className="rounded-2xl border border-[#EBCEAE] bg-white p-2 shadow-[0_2px_12px_rgba(228,140,53,0.05)]">
-          <div className="flex flex-wrap items-center gap-1.5">
+        <nav className="rounded-2xl border border-[#EBCEAE] bg-white p-2.5 shadow-[0_2px_12px_rgba(228,140,53,0.05)]">
+          <div className="flex flex-wrap items-center gap-2">
             {CATS.map((c) => (
               <button
                 key={c.id}
@@ -371,7 +371,7 @@ export default function Home() {
                   setMain(c.id);
                   setSub(c.subs[0]?.id || "all");
                 }}
-                className={`rounded-xl px-4 py-2 text-xs font-extrabold transition ${
+                className={`rounded-xl px-4 py-2 text-sm font-extrabold transition ${
                   main === c.id
                     ? "bg-[#E48C35] text-white shadow-xs"
                     : "text-[#2C332C] hover:bg-[#FAF8F5]"
@@ -383,13 +383,13 @@ export default function Home() {
           </div>
 
           {activeCat.subs.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-1.5 border-t border-[#EBCEAE]/60 pt-2">
+            <div className="mt-2.5 flex flex-wrap gap-2 border-t border-[#EBCEAE]/60 pt-2.5">
               {activeCat.subs.map((s) => (
                 <button
                   key={s.id}
                   type="button"
                   onClick={() => setSub(s.id)}
-                  className={`rounded-full border px-3 py-1 text-xs font-bold transition ${
+                  className={`rounded-full border px-3.5 py-1.5 text-sm font-bold transition ${
                     sub === s.id
                       ? "border-[#E48C35] bg-[#EBCEAE]/30 text-[#E48C35]"
                       : "border-[#EBCEAE] bg-[#FAF8F5] text-[#7A847A] hover:text-[#2C332C]"
@@ -405,10 +405,10 @@ export default function Home() {
         {/* 3. 게시판 아래: 로그인 영역 + 이미지(메인) 영역 + 인기글 영역 나란히 배치 */}
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
           {/* 좌측: 로그인 / 회원 / 글쓰기 영역 */}
-          <aside className="space-y-3 lg:col-span-3">
+          <aside className="space-y-3.5 lg:col-span-3">
             <div className="rounded-2xl border border-[#EBCEAE] bg-white p-4 shadow-[0_2px_12px_rgba(228,140,53,0.05)]">
               {user ? (
-                <div className="space-y-3 text-sm">
+                <div className="space-y-3 text-base">
                   <div className="flex items-center justify-between">
                     <span className="font-extrabold text-[#2C332C]">
                       {nickname}
@@ -416,24 +416,24 @@ export default function Home() {
                     <button
                       type="button"
                       onClick={() => supabase.auth.signOut()}
-                      className="flex items-center gap-1 text-xs font-medium text-[#7A847A] hover:text-[#2C332C]"
+                      className="flex items-center gap-1 text-sm font-medium text-[#7A847A] hover:text-[#2C332C]"
                     >
-                      <LogOut className="h-3.5 w-3.5" /> 로그아웃
+                      <LogOut className="h-4 w-4" /> 로그아웃
                     </button>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
                     {canAdult ? (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-[#EBCEAE] bg-[#FAF8F5] px-2.5 py-1 text-[11px] font-bold text-[#E48C35]">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-1 text-xs font-bold text-[#E48C35]">
                         <ShieldCheck className="h-3.5 w-3.5" /> 19+ 인증됨
                       </span>
                     ) : (
                       <button
                         type="button"
                         onClick={() => setAdultModal(true)}
-                        className="inline-flex items-center gap-1 rounded-full border border-[#EBCEAE] bg-[#FAF8F5] px-2.5 py-1 text-[11px] font-bold text-[#2C332C] hover:border-[#E48C35]"
+                        className="inline-flex items-center gap-1 rounded-full border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-1 text-xs font-bold text-[#2C332C] hover:border-[#E48C35]"
                       >
-                        <Lock className="h-3 w-3 text-[#E48C35]" />
+                        <Lock className="h-3.5 w-3.5 text-[#E48C35]" />
                         {hasPendingReq ? "성인인증 심사중" : "19+ 성인인증 신청"}
                       </button>
                     )}
@@ -441,16 +441,16 @@ export default function Home() {
                     {isAdmin && (
                       <Link
                         href="/admin"
-                        className="inline-flex items-center gap-1 rounded-full bg-[#3D463D] px-2.5 py-1 text-[11px] font-bold text-white hover:opacity-90"
+                        className="inline-flex items-center gap-1 rounded-full bg-[#3D463D] px-3 py-1 text-xs font-bold text-white hover:opacity-90"
                       >
-                        <Sparkles className="h-3 w-3" /> 회원관리
+                        <Sparkles className="h-3.5 w-3.5" /> 회원관리
                       </Link>
                     )}
                   </div>
                 </div>
               ) : (
-                <form onSubmit={handleAuth} className="space-y-2 text-sm">
-                  <div className="mb-1 flex gap-1 rounded-xl bg-[#FAF8F5] p-1 text-xs font-bold">
+                <form onSubmit={handleAuth} className="space-y-2.5 text-sm">
+                  <div className="mb-1 flex gap-1 rounded-xl bg-[#FAF8F5] p-1 text-sm font-bold">
                     <button
                       type="button"
                       onClick={() => {
@@ -487,7 +487,7 @@ export default function Home() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="이메일"
-                    className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-xs outline-none focus:border-[#E48C35]"
+                    className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm outline-none focus:border-[#E48C35]"
                   />
                   <input
                     type="password"
@@ -495,7 +495,7 @@ export default function Home() {
                     value={pw}
                     onChange={(e) => setPw(e.target.value)}
                     placeholder="비밀번호"
-                    className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-xs outline-none focus:border-[#E48C35]"
+                    className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm outline-none focus:border-[#E48C35]"
                   />
 
                   {signUp && (
@@ -504,9 +504,9 @@ export default function Home() {
                         value={nick}
                         onChange={(e) => setNick(e.target.value)}
                         placeholder="닉네임"
-                        className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-xs outline-none focus:border-[#E48C35]"
+                        className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm outline-none focus:border-[#E48C35]"
                       />
-                      <p className="text-[11px] text-[#7A847A]">
+                      <p className="text-xs text-[#7A847A]">
                         ※ 가입 후 닉네임 변경이 불가합니다.
                       </p>
                       <input
@@ -514,7 +514,7 @@ export default function Home() {
                         value={birth}
                         onChange={(e) => setBirth(e.target.value)}
                         placeholder="출생연도 (예: 1998)"
-                        className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-xs outline-none focus:border-[#E48C35]"
+                        className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm outline-none focus:border-[#E48C35]"
                       />
                     </>
                   )}
@@ -526,7 +526,7 @@ export default function Home() {
                   <button
                     type="submit"
                     disabled={authLoading}
-                    className="w-full rounded-xl bg-[#E48C35] py-2 text-xs font-extrabold text-white"
+                    className="w-full rounded-xl bg-[#E48C35] py-2.5 text-sm font-extrabold text-white"
                   >
                     {authLoading
                       ? "처리 중..."
@@ -542,7 +542,7 @@ export default function Home() {
               <button
                 type="button"
                 onClick={() => setWriteModal(true)}
-                className="flex w-full items-center justify-center gap-1.5 rounded-2xl bg-[#E48C35] py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#d47d27]"
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#E48C35] py-3.5 text-base font-extrabold text-white shadow-sm transition hover:bg-[#d47d27]"
               >
                 <PenSquare className="h-4 w-4" /> 글쓰기
               </button>
@@ -562,16 +562,16 @@ export default function Home() {
                 </div>
               </section>
             ) : sub === "notice-adult" ? (
-              <div className="space-y-3 rounded-2xl border border-[#EBCEAE] bg-white p-5">
+              <div className="space-y-3.5 rounded-2xl border border-[#EBCEAE] bg-white p-5">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-base font-extrabold">
+                  <h2 className="text-lg font-extrabold">
                     19+ 성인인증 신청 안내
                   </h2>
                   {isAdmin && (
                     <button
                       type="button"
                       onClick={() => setPreviewAdultForm((v) => !v)}
-                      className="rounded-lg border border-[#EBCEAE] px-2.5 py-1 text-xs font-bold text-[#E48C35]"
+                      className="rounded-lg border border-[#EBCEAE] px-3 py-1.5 text-xs font-bold text-[#E48C35]"
                     >
                       {previewAdultForm
                         ? "관리자 안내 보기"
@@ -579,14 +579,14 @@ export default function Home() {
                     </button>
                   )}
                 </div>
-                <p className="text-xs leading-relaxed text-[#7A847A]">
+                <p className="text-sm leading-relaxed text-[#7A847A]">
                   성인 전용 게시물 열람을 위해 출생연도 확인 후 관리자가
                   수동으로 승인합니다.
                 </p>
                 {(!isAdmin || previewAdultForm) && (
                   <form
                     onSubmit={submitAdultRequest}
-                    className="space-y-2.5 pt-2"
+                    className="space-y-3 pt-2"
                   >
                     <textarea
                       required
@@ -594,11 +594,11 @@ export default function Home() {
                       value={proof}
                       onChange={(e) => setProof(e.target.value)}
                       placeholder="출생연도 및 성인인증 확인 메모를 남겨주세요."
-                      className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] p-3 text-xs outline-none focus:border-[#E48C35]"
+                      className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] p-3.5 text-sm outline-none focus:border-[#E48C35]"
                     />
                     <button
                       type="submit"
-                      className="rounded-xl bg-[#E48C35] px-4 py-2 text-xs font-extrabold text-white"
+                      className="rounded-xl bg-[#E48C35] px-5 py-2.5 text-sm font-extrabold text-white"
                     >
                       성인인증 신청하기
                     </button>
@@ -608,13 +608,13 @@ export default function Home() {
             ) : (
               <>
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex flex-wrap gap-1">
+                  <div className="flex flex-wrap gap-1.5">
                     {TAGS.map((t) => (
                       <button
                         key={t}
                         type="button"
                         onClick={() => setTag(t)}
-                        className={`rounded-lg px-2.5 py-1 text-xs font-bold ${
+                        className={`rounded-lg px-3 py-1.5 text-sm font-bold ${
                           tag === t
                             ? "bg-[#2C332C] text-white"
                             : "border border-[#EBCEAE] bg-white text-[#7A847A]"
@@ -628,7 +628,7 @@ export default function Home() {
                     <button
                       type="button"
                       onClick={() => setMode("list")}
-                      className={`rounded p-1 ${
+                      className={`rounded p-1.5 ${
                         mode === "list" ? "bg-[#EBCEAE]/40 text-[#E48C35]" : ""
                       }`}
                     >
@@ -637,7 +637,7 @@ export default function Home() {
                     <button
                       type="button"
                       onClick={() => setMode("card")}
-                      className={`rounded p-1 ${
+                      className={`rounded p-1.5 ${
                         mode === "card" ? "bg-[#EBCEAE]/40 text-[#E48C35]" : ""
                       }`}
                     >
@@ -647,15 +647,15 @@ export default function Home() {
                 </div>
 
                 {filtered.length === 0 ? (
-                  <div className="rounded-2xl border border-[#EBCEAE] bg-white py-12 text-center text-sm text-[#7A847A]">
+                  <div className="rounded-2xl border border-[#EBCEAE] bg-white py-14 text-center text-base text-[#7A847A]">
                     조건에 맞는 게시글이 없습니다.
                   </div>
                 ) : (
                   <div
                     className={
                       mode === "card"
-                        ? "grid grid-cols-1 gap-3 sm:grid-cols-2"
-                        : "space-y-2.5"
+                        ? "grid grid-cols-1 gap-3.5 sm:grid-cols-2"
+                        : "space-y-3"
                     }
                   >
                     {filtered.map((p) => {
@@ -678,8 +678,8 @@ export default function Home() {
                           }}
                           className="cursor-pointer rounded-2xl border border-[#EBCEAE] bg-white p-4 transition hover:border-[#E48C35]"
                         >
-                          <div className="mb-1.5 flex items-center gap-2 text-xs">
-                            <span className="rounded-md border border-[#EBCEAE] bg-[#FAF8F5] px-2 py-0.5 font-bold text-[#E48C35]">
+                          <div className="mb-2 flex items-center gap-2 text-xs">
+                            <span className="rounded-md border border-[#EBCEAE] bg-[#FAF8F5] px-2.5 py-0.5 font-bold text-[#E48C35]">
                               {p.prefix_tag || "잡담"}
                             </span>
                             {p.is_adult && (
@@ -691,7 +691,7 @@ export default function Home() {
                               {p.author_nickname}
                             </span>
                           </div>
-                          <h3 className="font-extrabold text-[#2C332C]">
+                          <h3 className="text-base font-extrabold text-[#2C332C]">
                             {locked
                               ? "19세 성인인증 회원만 열람 가능합니다."
                               : p.title}
@@ -700,10 +700,10 @@ export default function Home() {
                             <img
                               src={p.image_urls[0]}
                               alt=""
-                              className="mt-2.5 h-44 w-full rounded-xl object-cover"
+                              className="mt-3 h-48 w-full rounded-xl object-cover"
                             />
                           )}
-                          <div className="mt-2.5 flex items-center gap-3 text-xs font-bold text-[#7A847A]">
+                          <div className="mt-3 flex items-center gap-3 text-sm font-bold text-[#7A847A]">
                             <span className="text-[#E48C35]">
                               ♥ {p.like_count || 0}
                             </span>
@@ -718,17 +718,17 @@ export default function Home() {
           </main>
 
           {/* 우측: 인기글 TOP 5 + 검색 영역 */}
-          <aside className="space-y-3 lg:col-span-3">
+          <aside className="space-y-3.5 lg:col-span-3">
             <div className="rounded-2xl border border-[#EBCEAE] bg-white p-4 shadow-[0_2px_12px_rgba(228,140,53,0.05)]">
-              <h3 className="mb-2.5 flex items-center gap-1.5 text-sm font-extrabold">
+              <h3 className="mb-3 flex items-center gap-1.5 text-base font-extrabold">
                 <Flame className="h-4 w-4 text-[#E48C35]" /> 인기글 TOP 5
               </h3>
               {topPosts.length === 0 ? (
-                <p className="py-3 text-center text-xs text-[#7A847A]">
+                <p className="py-3 text-center text-sm text-[#7A847A]">
                   아직 등록된 인기글이 없어요.
                 </p>
               ) : (
-                <div className="space-y-2.5">
+                <div className="space-y-3">
                   {topPosts.map((hp, i) => {
                     const locked = hp.is_adult && !canAdult;
                     const thumb = !locked ? hp.image_urls?.[0] : null;
@@ -748,7 +748,7 @@ export default function Home() {
                             .order("created_at");
                           setComments(data || []);
                         }}
-                        className="flex cursor-pointer items-center justify-between gap-2 text-xs hover:text-[#E48C35]"
+                        className="flex cursor-pointer items-center justify-between gap-2 text-sm hover:text-[#E48C35]"
                       >
                         <div className="min-w-0 flex-1 truncate font-medium">
                           <span className="mr-1.5 font-extrabold text-[#E48C35]">
@@ -760,7 +760,7 @@ export default function Home() {
                           <img
                             src={thumb}
                             alt=""
-                            className="h-8 w-8 shrink-0 rounded-lg border border-[#EBCEAE] object-cover"
+                            className="h-9 w-9 shrink-0 rounded-lg border border-[#EBCEAE] object-cover"
                           />
                         )}
                       </div>
@@ -770,12 +770,12 @@ export default function Home() {
               )}
             </div>
 
-            <div className="rounded-2xl border border-[#EBCEAE] bg-white p-3 shadow-[0_2px_12px_rgba(228,140,53,0.05)]">
+            <div className="rounded-2xl border border-[#EBCEAE] bg-white p-3.5 shadow-[0_2px_12px_rgba(228,140,53,0.05)]">
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="검색"
-                className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-xs outline-none focus:border-[#E48C35]"
+                className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm outline-none focus:border-[#E48C35]"
               />
             </div>
           </aside>
@@ -790,11 +790,11 @@ export default function Home() {
             className="w-full max-w-lg space-y-3 rounded-2xl bg-white p-5 shadow-xl"
           >
             <div className="flex items-center justify-between">
-              <h3 className="font-extrabold">새 글 작성</h3>
+              <h3 className="text-base font-extrabold">새 글 작성</h3>
               <button
                 type="button"
                 onClick={() => setWriteModal(false)}
-                className="text-xs text-[#7A847A]"
+                className="text-sm text-[#7A847A]"
               >
                 닫기
               </button>
@@ -803,7 +803,7 @@ export default function Home() {
               <select
                 value={wCat}
                 onChange={(e) => setWCat(e.target.value)}
-                className="rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-xs font-bold"
+                className="rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-sm font-bold"
               >
                 <option value="notice-general">공지 · 일반</option>
                 <option value="dmd-bl">DMD · BL</option>
@@ -819,7 +819,7 @@ export default function Home() {
               <select
                 value={wTag}
                 onChange={(e) => setWTag(e.target.value)}
-                className="rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-xs font-bold"
+                className="rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-sm font-bold"
               >
                 {TAGS.filter((t) => t !== "전체").map((t) => (
                   <option key={t} value={t}>
@@ -833,7 +833,7 @@ export default function Home() {
               value={wTitle}
               onChange={(e) => setWTitle(e.target.value)}
               placeholder="제목"
-              className="w-full rounded-xl border border-[#EBCEAE] px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-[#EBCEAE] px-3.5 py-2.5 text-base"
             />
             <textarea
               required
@@ -841,22 +841,22 @@ export default function Home() {
               value={wBody}
               onChange={(e) => setWBody(e.target.value)}
               placeholder="내용을 입력하세요"
-              className="w-full rounded-xl border border-[#EBCEAE] p-3 text-sm"
+              className="w-full rounded-xl border border-[#EBCEAE] p-3.5 text-base"
             />
             <textarea
               rows={2}
               value={wImg}
               onChange={(e) => setWImg(e.target.value)}
               placeholder="이미지 URL (여러 개는 줄바꿈으로 구분)"
-              className="w-full rounded-xl border border-[#EBCEAE] p-2.5 text-xs"
+              className="w-full rounded-xl border border-[#EBCEAE] p-3 text-sm"
             />
             <input
               value={wUrl}
               onChange={(e) => setWUrl(e.target.value)}
               placeholder="외부 링크 URL (선택)"
-              className="w-full rounded-xl border border-[#EBCEAE] px-3 py-2 text-xs"
+              className="w-full rounded-xl border border-[#EBCEAE] px-3.5 py-2.5 text-sm"
             />
-            <label className="flex items-center gap-2 text-xs font-bold">
+            <label className="flex items-center gap-2 text-sm font-bold">
               <input
                 type="checkbox"
                 checked={wAdult}
@@ -866,7 +866,7 @@ export default function Home() {
             </label>
             <button
               type="submit"
-              className="w-full rounded-xl bg-[#E48C35] py-2.5 text-sm font-extrabold text-white"
+              className="w-full rounded-xl bg-[#E48C35] py-3 text-base font-extrabold text-white"
             >
               등록하기
             </button>
@@ -877,24 +877,24 @@ export default function Home() {
       {/* 게시글 상세 모달 */}
       {active && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-5 shadow-xl">
+          <div className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
             <div className="mb-2 flex items-center justify-between">
-              <span className="rounded-md border border-[#EBCEAE] bg-[#FAF8F5] px-2 py-0.5 text-xs font-bold text-[#E48C35]">
+              <span className="rounded-md border border-[#EBCEAE] bg-[#FAF8F5] px-2.5 py-0.5 text-xs font-bold text-[#E48C35]">
                 {active.prefix_tag}
               </span>
               <button
                 type="button"
                 onClick={() => setActive(null)}
-                className="text-xs font-bold text-[#7A847A]"
+                className="text-sm font-bold text-[#7A847A]"
               >
                 닫기
               </button>
             </div>
-            <h2 className="text-lg font-extrabold">{active.title}</h2>
-            <div className="mt-1 text-xs text-[#7A847A]">
+            <h2 className="text-xl font-extrabold">{active.title}</h2>
+            <div className="mt-1 text-sm text-[#7A847A]">
               작성자: {active.author_nickname}
             </div>
-            <p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed">
+            <p className="mt-4 whitespace-pre-wrap text-base leading-relaxed">
               {active.content}
             </p>
             {Array.isArray(active.image_urls) &&
@@ -919,20 +919,20 @@ export default function Home() {
                   setActive({ ...active, like_count: next });
                   loadPosts();
                 }}
-                className="flex items-center gap-1 rounded-xl border border-[#EBCEAE] px-3 py-1.5 text-xs font-extrabold text-[#E48C35]"
+                className="flex items-center gap-1.5 rounded-xl border border-[#EBCEAE] px-3.5 py-2 text-sm font-extrabold text-[#E48C35]"
               >
-                <ThumbsUp className="h-3.5 w-3.5" /> 추천 ({active.like_count || 0})
+                <ThumbsUp className="h-4 w-4" /> 추천 ({active.like_count || 0})
               </button>
             </div>
 
-            <div className="mt-4 space-y-2 border-t border-[#EBCEAE] pt-4">
-              <div className="flex items-center gap-1 text-xs font-extrabold">
-                <MessageSquare className="h-3.5 w-3.5" /> 댓글 {comments.length}
+            <div className="mt-4 space-y-2.5 border-t border-[#EBCEAE] pt-4">
+              <div className="flex items-center gap-1.5 text-sm font-extrabold">
+                <MessageSquare className="h-4 w-4" /> 댓글 {comments.length}
               </div>
               {comments.map((c) => (
                 <div
                   key={c.id}
-                  className="rounded-xl bg-[#FAF8F5] p-2.5 text-xs"
+                  className="rounded-xl bg-[#FAF8F5] p-3 text-sm"
                 >
                   <div className="font-bold">{c.author_nickname}</div>
                   <div className="mt-0.5">{c.content}</div>
@@ -963,11 +963,11 @@ export default function Home() {
                     value={cText}
                     onChange={(e) => setCText(e.target.value)}
                     placeholder="댓글을 입력하세요"
-                    className="flex-1 rounded-xl border border-[#EBCEAE] px-3 py-2 text-xs"
+                    className="flex-1 rounded-xl border border-[#EBCEAE] px-3.5 py-2 text-sm"
                   />
                   <button
                     type="submit"
-                    className="rounded-xl bg-[#E48C35] px-3 py-2 text-xs font-extrabold text-white"
+                    className="rounded-xl bg-[#E48C35] px-4 py-2 text-sm font-extrabold text-white"
                   >
                     등록
                   </button>
@@ -986,11 +986,11 @@ export default function Home() {
             className="w-full max-w-md space-y-3 rounded-2xl bg-white p-5 shadow-xl"
           >
             <div className="flex items-center justify-between">
-              <h3 className="font-extrabold">19+ 성인인증 신청</h3>
+              <h3 className="text-base font-extrabold">19+ 성인인증 신청</h3>
               <button
                 type="button"
                 onClick={() => setAdultModal(false)}
-                className="text-xs text-[#7A847A]"
+                className="text-sm text-[#7A847A]"
               >
                 닫기
               </button>
@@ -1001,11 +1001,11 @@ export default function Home() {
               value={proof}
               onChange={(e) => setProof(e.target.value)}
               placeholder="출생연도 및 확인 메모를 입력해 주세요."
-              className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] p-3 text-xs"
+              className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] p-3.5 text-sm"
             />
             <button
               type="submit"
-              className="w-full rounded-xl bg-[#E48C35] py-2.5 text-xs font-extrabold text-white"
+              className="w-full rounded-xl bg-[#E48C35] py-3 text-sm font-extrabold text-white"
             >
               신청 접수하기
             </button>
