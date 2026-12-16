@@ -875,7 +875,6 @@ export default function Home() {
     alert("성인인증 신청이 접수되었습니다.");
   }
 
-  // 사이트 타이틀이 "모두의 마음을 모아 : MOA"처럼 ':'로 나뉘면 위/아래로, 아니면 단일 타이틀로 표시
   const titleParts = useMemo(() => {
     const raw = siteTitle.trim();
     if (!raw) return { main: "모아", sub: "MOA" };
@@ -888,13 +887,13 @@ export default function Home() {
 
   return (
     <div className="min-h-screen w-full bg-[#FAF8F5] text-[#2C332C]">
-      {/* 1. 상단 헤더: 관리자 설정의 사이트 타이틀과 실시간 연동 */}
-      <header className="w-full bg-[#F7D070]">
+      {/* 1. 상단 헤더: 클릭 시 메인 홈 복귀 & 관리자 설정 사이트 타이틀 연동 */}
+      <header className="relative z-10 w-full bg-[#F7D070]">
         <div className="flex w-full items-center justify-center px-3 py-5 sm:px-4">
           <button
             type="button"
             onClick={goHome}
-            className="flex flex-col items-center justify-center rounded-xl px-6 py-1 transition hover:opacity-85"
+            className="flex cursor-pointer flex-col items-center justify-center rounded-xl px-6 py-1 transition hover:opacity-85"
             title="메인 홈으로 이동"
           >
             <span className="text-2xl font-extrabold leading-tight tracking-tight text-white">
