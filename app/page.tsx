@@ -605,6 +605,7 @@ export default function Home() {
                             {locked
                               ? "19세 성인인증 회원만 열람 가능합니다."
                               : p.title}
-                          </h2>
-                          {mode === "card" && !locked && (
-                            <p className="mt-1 line-clamp-2
+608 | </h2>
+609 | {mode === "card" && !locked && (
+610 | <p className= "mt-1 line-clamp-2
+611 |
