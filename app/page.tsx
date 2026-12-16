@@ -170,7 +170,6 @@ export default function Home() {
   const [nickname, setNickname] = useState<string>("");
   const [isAdmin, setIsAdmin] = useState(false);
 
-  // 대분류(main) / 중분류(sub) / 소분류(tag)
   const [main, setMain] = useState("all");
   const [sub, setSub] = useState("all");
   const [tag, setTag] = useState("전체");
@@ -190,7 +189,6 @@ export default function Home() {
   const [hasPendingReq, setHasPendingReq] = useState(false);
   const [previewAdultForm, setPreviewAdultForm] = useState(false);
 
-  // 글쓰기 대분류(wMain) / 중분류(wSub) / 소분류(wTag)
   const [writeModal, setWriteModal] = useState(false);
   const [wMain, setWMain] = useState("domestic");
   const [wSub, setWSub] = useState("domestic-singer");
@@ -267,7 +265,9 @@ export default function Home() {
       const validSubs =
         found?.subs.filter((s) => s.id !== "notice-adult") || [];
       const matchedSub = validSubs.find((s) => s.id === sub);
-      targetSub = matchedSub ? matchedSub.id : validSubs[0]?.id || "domestic-singer";
+      targetSub = matchedSub
+        ? matchedSub.id
+        : validSubs[0]?.id || "domestic-singer";
     }
 
     setWMain(targetMain);
@@ -605,13 +605,13 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#2C332C]">
-      {/* 1. 상단 헤더: 배경색 #F7D070, 아이콘 제거, 검은색 '모아' 아래 영문 'MOA' 세로 배치 */}
-      <header className="border-b border-[#E6BE5C] bg-[#F7D070]">
-        <div className="mx-auto flex max-w-6xl items-center justify-center px-4 py-4">
+      {/* 1. 전체 와이드형 상단 헤더 (#F7D070) */}
+      <header className="w-full border-b border-[#E6BE5C] bg-[#F7D070]">
+        <div className="mx-auto flex w-full max-w-[1680px] items-center justify-center px-4 py-4 sm:px-6 lg:px-10">
           <button
             type="button"
             onClick={goHome}
-            className="flex flex-col items-center justify-center rounded-xl px-4 py-1 transition hover:opacity-80"
+            className="flex flex-col items-center justify-center rounded-xl px-6 py-1 transition hover:opacity-80"
             title="메인 홈으로 이동"
           >
             <span className="text-2xl font-extrabold leading-tight tracking-tight text-[#111111]">
@@ -624,10 +624,9 @@ export default function Home() {
         </div>
       </header>
 
-      <div className="mx-auto max-w-6xl space-y-5 px-4 py-5">
-        {/* 2. 상단 헤더 아래 대분류 / 중분류 네비게이션 */}
-        <nav className="rounded-2xl border border-[#EBCEAE] bg-white p-2.5 shadow-[0_2px_12px_rgba(228,140,53,0.05)]">
-          {/* 대분류: 전체 / 공지 / 국내 / 해외 */}
+      {/* 2. 전체 와이드형 게시판 네비게이션 바 (헤더와 동일한 가로 폭) */}
+      <div className="w-full border-b border-[#EBCEAE] bg-white shadow-[0_2px_10px_rgba(228,140,53,0.04)]">
+        <nav className="mx-auto w-full max-w-[1680px] px-4 py-2.5 sm:px-6 lg:px-10">
           <div className="flex flex-wrap items-center gap-2">
             {CATS.map((c) => (
               <button
@@ -649,7 +648,6 @@ export default function Home() {
             ))}
           </div>
 
-          {/* 중분류: 공지(공지/성인인증), 국내(가수/배우), 해외(BL&GL/기타) */}
           {activeCat.subs.length > 0 && (
             <div className="mt-2.5 flex flex-wrap gap-2 border-t border-[#EBCEAE]/60 pt-2.5">
               {activeCat.subs.map((s) => (
@@ -672,16 +670,18 @@ export default function Home() {
             </div>
           )}
         </nav>
+      </div>
 
-        {/* 3. 게시판 아래: 로그인 영역 + 메인(배너/게시판) 영역 + 인기글 영역 나란히 배치 */}
-        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+      {/* 3. 와이드 3컬럼 본문: 좌측(290px) · 중앙(넓게 확장) · 우측(310px) */}
+      <div className="mx-auto w-full max-w-[1680px] px-4 py-6 sm:px-6 lg:px-10">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[290px_minmax(0,1fr)_310px]">
           {/* 좌측: 로그인 / 회원 / 글쓰기 영역 */}
-          <aside className="space-y-3.5 lg:col-span-3">
-            <div className="rounded-2xl border border-[#EBCEAE] bg-white p-4 shadow-[0_2px_12px_rgba(228,140,53,0.05)]">
+          <aside className="space-y-4">
+            <div className="rounded-2xl border border-[#EBCEAE] bg-white p-5 shadow-[0_2px_12px_rgba(228,140,53,0.05)]">
               {user ? (
-                <div className="space-y-3 text-base">
+                <div className="space-y-3.5 text-base">
                   <div className="flex items-center justify-between">
-                    <span className="font-extrabold text-[#2C332C]">
+                    <span className="text-lg font-extrabold text-[#2C332C]">
                       {nickname}
                     </span>
                     <button
@@ -720,7 +720,7 @@ export default function Home() {
                   </div>
                 </div>
               ) : (
-                <form onSubmit={handleAuth} className="space-y-2.5 text-sm">
+                <form onSubmit={handleAuth} className="space-y-3 text-sm">
                   <div className="mb-1 flex gap-1 rounded-xl bg-[#FAF8F5] p-1 text-sm font-bold">
                     <button
                       type="button"
@@ -820,18 +820,18 @@ export default function Home() {
             ) : (
               user &&
               main === "notice" && (
-                <div className="rounded-2xl border border-[#EBCEAE] bg-white px-4 py-3 text-center text-xs font-bold text-[#7A847A]">
+                <div className="rounded-2xl border border-[#EBCEAE] bg-white px-4 py-3.5 text-center text-xs font-bold text-[#7A847A]">
                   공지사항은 관리자만 작성할 수 있습니다.
                 </div>
               )
             )}
           </aside>
 
-          {/* 중앙: 메인 이미지(배너) 또는 게시판 글 목록 영역 */}
-          <main className="space-y-4 lg:col-span-6">
+          {/* 중앙: 메인 이미지(배너) 또는 넓어진 게시판 글 목록 영역 */}
+          <main className="min-w-0 space-y-4">
             {isDefaultHome ? (
               <section className="overflow-hidden rounded-2xl border border-[#EBCEAE] bg-white shadow-[0_4px_20px_rgba(228,140,53,0.08)]">
-                <div className="aspect-[4/3] max-h-[480px] w-full bg-[#FAF8F5]">
+                <div className="aspect-[16/10] max-h-[580px] w-full bg-[#FAF8F5]">
                   <img
                     src={bannerUrl}
                     alt="메인 배너 이미지"
@@ -840,7 +840,7 @@ export default function Home() {
                 </div>
               </section>
             ) : sub === "notice-adult" ? (
-              <div className="space-y-3.5 rounded-2xl border border-[#EBCEAE] bg-white p-5">
+              <div className="space-y-3.5 rounded-2xl border border-[#EBCEAE] bg-white p-6">
                 <div className="flex items-center justify-between">
                   <h2 className="text-lg font-extrabold">
                     19+ 성인인증 신청 안내
@@ -885,7 +885,6 @@ export default function Home() {
               </div>
             ) : (
               <>
-                {/* 소분류 필터 (전체 / 떡밥&정보 / 후기 / 잡담) */}
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex flex-wrap gap-1.5">
                     {filterTags.map((t) => (
@@ -893,7 +892,7 @@ export default function Home() {
                         key={t}
                         type="button"
                         onClick={() => setTag(t)}
-                        className={`rounded-lg px-3 py-1.5 text-sm font-bold ${
+                        className={`rounded-lg px-3.5 py-1.5 text-sm font-bold ${
                           tag === t
                             ? "bg-[#2C332C] text-white"
                             : "border border-[#EBCEAE] bg-white text-[#7A847A]"
@@ -926,15 +925,15 @@ export default function Home() {
                 </div>
 
                 {filtered.length === 0 ? (
-                  <div className="rounded-2xl border border-[#EBCEAE] bg-white py-14 text-center text-base text-[#7A847A]">
+                  <div className="rounded-2xl border border-[#EBCEAE] bg-white py-16 text-center text-base text-[#7A847A]">
                     조건에 맞는 게시글이 없습니다.
                   </div>
                 ) : (
                   <div
                     className={
                       mode === "card"
-                        ? "grid grid-cols-1 gap-3.5 sm:grid-cols-2"
-                        : "space-y-3"
+                        ? "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
+                        : "space-y-3.5"
                     }
                   >
                     {filtered.map((p) => {
@@ -957,11 +956,11 @@ export default function Home() {
                               .order("created_at");
                             setComments(data || []);
                           }}
-                          className="cursor-pointer rounded-2xl border border-[#EBCEAE] bg-white p-4 transition hover:border-[#E48C35]"
+                          className="cursor-pointer rounded-2xl border border-[#EBCEAE] bg-white p-5 transition hover:border-[#E48C35]"
                         >
                           <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
                             {catLabel && (
-                              <span className="rounded-md bg-[#EBCEAE]/35 px-2 py-0.5 font-bold text-[#7A5630]">
+                              <span className="rounded-md bg-[#EBCEAE]/35 px-2.5 py-0.5 font-bold text-[#7A5630]">
                                 {catLabel}
                               </span>
                             )}
@@ -977,7 +976,7 @@ export default function Home() {
                               {p.author_nickname}
                             </span>
                           </div>
-                          <h3 className="text-base font-extrabold text-[#2C332C]">
+                          <h3 className="text-lg font-extrabold text-[#2C332C]">
                             {locked
                               ? "19세 성인인증 회원만 열람 가능합니다."
                               : p.title}
@@ -989,13 +988,13 @@ export default function Home() {
                                 muted
                                 loop
                                 playsInline
-                                className="mt-3 h-48 w-full rounded-xl bg-black object-cover"
+                                className="mt-3.5 max-h-[420px] w-full rounded-xl bg-black object-cover"
                               />
                             ) : (
                               <img
                                 src={firstMedia}
                                 alt=""
-                                className="mt-3 h-48 w-full rounded-xl object-cover"
+                                className="mt-3.5 max-h-[420px] w-full rounded-xl object-cover"
                               />
                             ))}
                           <div className="mt-3 flex items-center gap-3 text-sm font-bold text-[#7A847A]">
@@ -1018,10 +1017,10 @@ export default function Home() {
             )}
           </main>
 
-          {/* 우측: 인기글 TOP 5 + 검색 영역 */}
-          <aside className="space-y-3.5 lg:col-span-3">
-            <div className="rounded-2xl border border-[#EBCEAE] bg-white p-4 shadow-[0_2px_12px_rgba(228,140,53,0.05)]">
-              <h3 className="mb-3 flex items-center gap-1.5 text-base font-extrabold">
+          {/* 우측: 인기글 TOP 5 + 검색 영역 (310px로 확장) */}
+          <aside className="space-y-4">
+            <div className="rounded-2xl border border-[#EBCEAE] bg-white p-5 shadow-[0_2px_12px_rgba(228,140,53,0.05)]">
+              <h3 className="mb-3.5 flex items-center gap-1.5 text-base font-extrabold">
                 <Flame className="h-4 w-4 text-[#E48C35]" /> 인기글 TOP 5
               </h3>
               {topPosts.length === 0 ? (
@@ -1049,7 +1048,7 @@ export default function Home() {
                             .order("created_at");
                           setComments(data || []);
                         }}
-                        className="flex cursor-pointer items-center justify-between gap-2 text-sm hover:text-[#E48C35]"
+                        className="flex cursor-pointer items-center justify-between gap-2.5 text-sm hover:text-[#E48C35]"
                       >
                         <div className="min-w-0 flex-1 truncate font-medium">
                           <span className="mr-1.5 font-extrabold text-[#E48C35]">
@@ -1059,14 +1058,14 @@ export default function Home() {
                         </div>
                         {thumb &&
                           (isVideoUrl(thumb) ? (
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#EBCEAE] bg-[#FAF8F5] text-[#E48C35]">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#EBCEAE] bg-[#FAF8F5] text-[#E48C35]">
                               <Film className="h-4 w-4" />
                             </div>
                           ) : (
                             <img
                               src={thumb}
                               alt=""
-                              className="h-9 w-9 shrink-0 rounded-lg border border-[#EBCEAE] object-cover"
+                              className="h-10 w-10 shrink-0 rounded-lg border border-[#EBCEAE] object-cover"
                             />
                           ))}
                       </div>
@@ -1076,11 +1075,11 @@ export default function Home() {
               )}
             </div>
 
-            <div className="rounded-2xl border border-[#EBCEAE] bg-white p-3.5 shadow-[0_2px_12px_rgba(228,140,53,0.05)]">
+            <div className="rounded-2xl border border-[#EBCEAE] bg-white p-4 shadow-[0_2px_12px_rgba(228,140,53,0.05)]">
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="검색"
+                placeholder="게시글 제목 · 내용 검색"
                 className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm outline-none focus:border-[#E48C35]"
               />
             </div>
@@ -1362,7 +1361,7 @@ export default function Home() {
       {/* 게시글 상세 모달 */}
       {active && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
-          <div className="max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
+          <div className="max-h-[88vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
             <div className="mb-2 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 {getCategoryLabels(active.category) && (
@@ -1406,7 +1405,7 @@ export default function Home() {
                     src={src}
                     controls
                     playsInline
-                    className="mt-4 max-h-[520px] w-full rounded-xl bg-black object-contain"
+                    className="mt-4 max-h-[560px] w-full rounded-xl bg-black object-contain"
                   />
                 ) : (
                   <img
