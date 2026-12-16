@@ -213,3 +213,9 @@ export default function Home() {
         : true
     )
     .filter((p) => tag === "전체" || p.prefix_tag === tag)
+    .filter(
+      (p) =>
+        !q ||
+        String(p.title || "").toLowerCase().includes(q.toLowerCase()) ||
+        String(p.content || "").toLowerCase().includes(q.toLowerCase())
+    );
