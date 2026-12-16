@@ -5,6 +5,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import {
   Bold,
+  Crown,
   Eye,
   EyeOff,
   Film,
@@ -205,7 +206,6 @@ export default function Home() {
   const [hasPendingReq, setHasPendingReq] = useState(false);
   const [previewAdultForm, setPreviewAdultForm] = useState(false);
 
-  // 글 작성 & 수정 겸용 모달 상태
   const [writeModal, setWriteModal] = useState(false);
   const [editingPostId, setEditingPostId] = useState<string | null>(null);
   const [wMain, setWMain] = useState("domestic");
@@ -221,7 +221,6 @@ export default function Home() {
   const bodyRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // 상세 보기 & 댓글 수정/삭제 상태
   const [active, setActive] = useState<any>(null);
   const [comments, setComments] = useState<any[]>([]);
   const [cText, setCText] = useState("");
@@ -440,7 +439,6 @@ export default function Home() {
     }
   }
 
-  // 조회수 중복 방지: 브라우저당 동일 게시글은 1회만 카운트
   async function openPostDetail(post: any) {
     setEditingCommentId(null);
     setEditingCommentText("");
@@ -491,7 +489,6 @@ export default function Home() {
     setCommentCounts((prev) => ({ ...prev, [post.id]: list.length }));
   }
 
-  // 좋아요 중복 방지 토글 (1인 1좋아요)
   async function handleToggleLike() {
     if (!active) return;
     if (!user) {
@@ -793,8 +790,14 @@ export default function Home() {
       ? [...wMedia, wMediaUrlInput.trim()]
       : wMedia;
 
+    // 공지 카테고리 작성 시 작성자를 '관리자'로 표시
+    const resolvedAuthorName = isNoticeWrite
+      ? "관리자"
+      : nickname || "회원";
+
     if (editingPostId) {
       const payload = {
+        author_nickname: resolvedAuthorName,
         category: wSub,
         prefix_tag: wTag,
         title: wTitle.trim(),
@@ -817,7 +820,7 @@ export default function Home() {
     } else {
       const { error } = await supabase.from("posts").insert({
         user_id: user.id,
-        author_nickname: nickname || "회원",
+        author_nickname: resolvedAuthorName,
         category: wSub,
         prefix_tag: wTag,
         title: wTitle.trim(),
@@ -1205,6 +1208,9 @@ export default function Home() {
                       const catLabel = getCategoryLabels(p.category);
                       const cCount = commentCounts[p.id] || 0;
                       const isLiked = likedPostIds.has(p.id);
+                      const isNoticePost = String(p.category || "").startsWith(
+                        "notice"
+                      );
                       return (
                         <article
                           key={p.id}
@@ -1231,9 +1237,16 @@ export default function Home() {
                                 19+
                               </span>
                             )}
-                            <span className="text-[#7A847A]">
-                              {p.author_nickname}
-                            </span>
+                            {isNoticePost ? (
+                              <span className="inline-flex items-center gap-1 rounded-md bg-[#3D463D] px-2 py-0.5 font-extrabold text-white">
+                                <Crown className="h-3 w-3 text-[#F7D070]" />{" "}
+                                관리자
+                              </span>
+                            ) : (
+                              <span className="text-[#7A847A]">
+                                {p.author_nickname}
+                              </span>
+                            )}
                           </div>
                           <h3 className="text-lg font-extrabold text-[#2C332C]">
                             {locked
@@ -1608,8 +1621,8 @@ export default function Home() {
                   19+ 성인 전용 게시물로 설정
                 </label>
               ) : (
-                <span className="text-xs font-medium text-[#7A847A]">
-                  공지사항은 전체 회원에게 공개됩니다.
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#E48C35]">
+                  <Crown className="h-3.5 w-3.5" /> 공지사항은 작성자가 &apos;관리자&apos;로 표시됩니다.
                 </span>
               )}
 
@@ -1683,7 +1696,13 @@ export default function Home() {
               {active.title}
             </h2>
             <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs font-bold text-[#7A847A]">
-              <span>작성자: {active.author_nickname}</span>
+              {String(active.category || "").startsWith("notice") ? (
+                <span className="inline-flex items-center gap-1 rounded-md bg-[#3D463D] px-2 py-0.5 text-white">
+                  <Crown className="h-3 w-3 text-[#F7D070]" /> 관리자
+                </span>
+              ) : (
+                <span>작성자: {active.author_nickname}</span>
+              )}
               <span>·</span>
               <span>조회 {active.view_count || 0}</span>
               <span>·</span>
@@ -1746,7 +1765,6 @@ export default function Home() {
               </button>
             </div>
 
-            {/* 댓글 목록 + 댓글 수정/삭제 */}
             <div className="mt-4 space-y-2.5 border-t border-[#EBCEAE] pt-4">
               <div className="flex items-center gap-1.5 text-sm font-extrabold">
                 <MessageSquare className="h-4 w-4" /> 댓글 {comments.length}
