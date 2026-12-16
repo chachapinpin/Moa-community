@@ -66,7 +66,8 @@ const CATS = [
   },
 ];
 
-const TAGS = ["전체", "떡밥/정보", "짤털이", "팬아트", "후기", "잡담"];
+const BOARD_TAGS = ["전체", "떡밥/정보", "짤털이", "팬아트", "후기", "잡담"];
+const NOTICE_TAGS = ["공지", "안내", "이벤트", "점검"];
 
 function isVideoUrl(url: string) {
   return /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url);
@@ -205,6 +206,21 @@ export default function Home() {
   const [comments, setComments] = useState<any[]>([]);
   const [cText, setCText] = useState("");
 
+  const isNoticeWrite = wCat.startsWith("notice");
+  const writeTagOptions = isNoticeWrite
+    ? NOTICE_TAGS
+    : BOARD_TAGS.filter((t) => t !== "전체");
+
+  function handleCategoryChange(nextCat: string) {
+    setWCat(nextCat);
+    if (nextCat.startsWith("notice")) {
+      setWTag(NOTICE_TAGS[0]);
+      setWAdult(false);
+    } else if (NOTICE_TAGS.includes(wTag)) {
+      setWTag("잡담");
+    }
+  }
+
   function goHome() {
     setMain("all");
     setSub("all");
@@ -214,13 +230,20 @@ export default function Home() {
   }
 
   function openWriteModal() {
+    let targetCat = "dmd-bl";
     if (sub && sub !== "all" && sub !== "notice-adult") {
-      setWCat(sub);
+      targetCat = sub;
     } else if (main !== "all") {
       const found = CATS.find((c) => c.id === main);
       const validSub = found?.subs.find((s) => s.id !== "notice-adult");
-      if (validSub) setWCat(validSub.id);
+      if (validSub) targetCat = validSub.id;
     }
+    if (targetCat.startsWith("notice") && !isAdmin) {
+      targetCat = "dmd-bl";
+    }
+    setWCat(targetCat);
+    setWTag(targetCat.startsWith("notice") ? NOTICE_TAGS[0] : "잡담");
+    setWAdult(false);
     setWriteModal(true);
   }
 
@@ -400,6 +423,7 @@ export default function Home() {
 
   const activeCat = CATS.find((c) => c.id === main) || CATS[0];
   const isDefaultHome = main === "all" && sub === "all" && !q.trim();
+  const filterTags = main === "notice" ? ["전체", ...NOTICE_TAGS] : BOARD_TAGS;
 
   const filtered = useMemo(() => {
     return posts.filter((p) => {
@@ -494,7 +518,7 @@ export default function Home() {
       content: wBody.trim(),
       image_urls: finalMedia,
       external_url: wUrl.trim() || null,
-      is_adult: wAdult,
+      is_adult: isNoticeWrite ? false : wAdult,
     });
     if (error) {
       alert("글 등록 실패: " + error.message);
@@ -570,6 +594,7 @@ export default function Home() {
                 onClick={() => {
                   setMain(c.id);
                   setSub(c.subs[0]?.id || "all");
+                  setTag("전체");
                 }}
                 className={`rounded-xl px-4 py-2 text-sm font-extrabold transition ${
                   main === c.id
@@ -588,7 +613,10 @@ export default function Home() {
                 <button
                   key={s.id}
                   type="button"
-                  onClick={() => setSub(s.id)}
+                  onClick={() => {
+                    setSub(s.id);
+                    setTag("전체");
+                  }}
                   className={`rounded-full border px-3.5 py-1.5 text-sm font-bold transition ${
                     sub === s.id
                       ? "border-[#E48C35] bg-[#EBCEAE]/30 text-[#E48C35]"
@@ -809,7 +837,7 @@ export default function Home() {
               <>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex flex-wrap gap-1.5">
-                    {TAGS.map((t) => (
+                    {filterTags.map((t) => (
                       <button
                         key={t}
                         type="button"
@@ -1026,7 +1054,7 @@ export default function Home() {
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <select
                 value={wCat}
-                onChange={(e) => setWCat(e.target.value)}
+                onChange={(e) => handleCategoryChange(e.target.value)}
                 className="rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm font-bold outline-none focus:border-[#E48C35]"
               >
                 {isAdmin && <option value="notice-general">공지 · 일반</option>}
@@ -1045,7 +1073,7 @@ export default function Home() {
                 onChange={(e) => setWTag(e.target.value)}
                 className="rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm font-bold outline-none focus:border-[#E48C35]"
               >
-                {TAGS.filter((t) => t !== "전체").map((t) => (
+                {writeTagOptions.map((t) => (
                   <option key={t} value={t}>
                     {t}
                   </option>
@@ -1145,7 +1173,7 @@ export default function Home() {
                   type="button"
                   disabled={uploadingMedia}
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-[#E48C35] px-3.5 py-2 text-xs font-extrabold text-[#E48C35] shadow-2xs transition hover:bg-[#EBCEAE]/25 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#E48C35] bg-white px-3.5 py-2 text-xs font-extrabold text-[#E48C35] shadow-2xs transition hover:bg-[#EBCEAE]/25 disabled:opacity-50"
                 >
                   <ImagePlus className="h-4 w-4" />
                   {uploadingMedia ? "업로드 중..." : "파일 직접 선택"}
@@ -1222,20 +1250,26 @@ export default function Home() {
             />
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <label className="flex cursor-pointer items-center gap-2 text-sm font-bold text-[#2C332C]">
-                <input
-                  type="checkbox"
-                  checked={wAdult}
-                  onChange={(e) => setWAdult(e.target.checked)}
-                  className="h-4 w-4 accent-[#E48C35]"
-                />
-                19+ 성인 전용 게시물로 설정
-              </label>
+              {!isNoticeWrite ? (
+                <label className="flex cursor-pointer items-center gap-2 text-sm font-bold text-[#2C332C]">
+                  <input
+                    type="checkbox"
+                    checked={wAdult}
+                    onChange={(e) => setWAdult(e.target.checked)}
+                    className="h-4 w-4 accent-[#E48C35]"
+                  />
+                  19+ 성인 전용 게시물로 설정
+                </label>
+              ) : (
+                <span className="text-xs font-medium text-[#7A847A]">
+                  공지사항은 전체 회원에게 공개됩니다.
+                </span>
+              )}
 
               <button
                 type="submit"
                 disabled={uploadingMedia}
-                className="rounded-xl bg-[#E48C35] px-8 py-3 text-base font-extrabold text-white shadow-sm transition hover:bg-[#d47d27] disabled:opacity-50"
+                className="ml-auto rounded-xl bg-[#E48C35] px-8 py-3 text-base font-extrabold text-white shadow-sm transition hover:bg-[#d47d27] disabled:opacity-50"
               >
                 {uploadingMedia ? "미디어 업로드 중..." : "등록하기"}
               </button>
