@@ -605,7 +605,269 @@ export default function Home() {
                             {locked
                               ? "19세 성인인증 회원만 열람 가능합니다."
                               : p.title}
-608 | </h2>
-609 | {mode === "card" && !locked && (
-610 | <p className= "mt-1 line-clamp-2
-611 |
+                          </h2>
+                          {mode === "card" && !locked && (
+                            <p className="mt-1 line-clamp-2 text-xs text-[#5D695D]">
+                              {p.content}
+                            </p>
+                          )}
+                          <div className="mt-1 flex gap-3 text-[11px] text-[#AAA06D]">
+                            <span>{p.author_nickname}</span>
+                            <span className="font-bold text-[#E48C35]">
+                              ♥ {p.like_count}
+                            </span>
+                          </div>
+                        </div>
+                        {!locked && p.image_urls?.[0] && (
+                          <img
+                            src={p.image_urls[0]}
+                            alt=""
+                            className="h-14 w-14 rounded-xl border border-[#EBCEAE] object-cover"
+                          />
+                        )}
+                      </article>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          )}
+        </main>
+
+        <aside className="space-y-4 lg:col-span-3">
+          <div className="rounded-2xl border border-[#EBCEAE] bg-white p-4">
+            <h3 className="mb-3 flex items-center gap-1.5 text-sm font-extrabold">
+              <Flame className="h-4 w-4 text-[#E48C35]" />
+              인기글 TOP 5
+            </h3>
+            <div className="space-y-2.5">
+              {topPosts.map((hp, i) => {
+                const locked = hp.is_adult && !canAdult;
+                const thumb = !locked ? hp.image_urls?.[0] : null;
+                return (
+                  <div
+                    key={hp.id}
+                    className="flex items-center justify-between gap-2 text-xs"
+                  >
+                    <div className="min-w-0 flex-1 truncate">
+                      <span className="mr-1.5 font-extrabold text-[#E48C35]">
+                        {i + 1}.
+                      </span>
+                      {locked ? "19+ 게시글" : hp.title}
+                    </div>
+                    {thumb && (
+                      <img
+                        src={thumb}
+                        alt=""
+                        className="h-9 w-9 shrink-0 rounded-lg border border-[#EBCEAE] object-cover"
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-[#EBCEAE] bg-white p-3">
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="검색"
+              className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3.5 py-2 text-xs"
+            />
+          </div>
+        </aside>
+      </div>
+
+      {writeModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-lg rounded-2xl border border-[#EBCEAE] bg-white p-6">
+            <div className="mb-4 flex justify-between">
+              <h2 className="text-lg font-extrabold">새 글 작성</h2>
+              <button type="button" onClick={() => setWriteModal(false)}>
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                await supabase.from("posts").insert({
+                  sub_category_id: wCat,
+                  prefix_tag: wTag,
+                  author_nickname: nickname || "무명의 모아",
+                  title: wTitle,
+                  content: wBody,
+                  image_urls: wImg ? [wImg] : [],
+                  embed_url: wUrl || null,
+                  is_adult: wAdult,
+                });
+                setWriteModal(false);
+                setWTitle("");
+                setWBody("");
+                setWImg("");
+                setWUrl("");
+                loadPosts();
+              }}
+              className="space-y-3"
+            >
+              <div className="grid grid-cols-2 gap-2">
+                <select
+                  value={wCat}
+                  onChange={(e) => setWCat(e.target.value)}
+                  className="rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] p-2 text-sm"
+                >
+                  {CATS.filter((m) => m.id !== "notice" || isAdmin).map((m) =>
+                    m.subs.map((sItem) => (
+                      <option key={sItem.id} value={sItem.id}>
+                        {m.name} · {sItem.name}
+                      </option>
+                    ))
+                  )}
+                </select>
+                <select
+                  value={wTag}
+                  onChange={(e) => setWTag(e.target.value)}
+                  className="rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] p-2 text-sm"
+                >
+                  {TAGS.filter((t) => t !== "전체").map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <input
+                required
+                value={wTitle}
+                onChange={(e) => setWTitle(e.target.value)}
+                placeholder="제목"
+                className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-sm"
+              />
+              <textarea
+                required
+                rows={4}
+                value={wBody}
+                onChange={(e) => setWBody(e.target.value)}
+                placeholder="내용"
+                className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-sm"
+              />
+              <input
+                value={wImg}
+                onChange={(e) => setWImg(e.target.value)}
+                placeholder="사진 이미지 URL (선택)"
+                className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-sm"
+              />
+              <input
+                value={wUrl}
+                onChange={(e) => setWUrl(e.target.value)}
+                placeholder="유튜브/영상 링크 (선택)"
+                className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-sm"
+              />
+              <label className="flex items-center gap-2 text-xs font-semibold">
+                <input
+                  type="checkbox"
+                  checked={wAdult}
+                  onChange={(e) => setWAdult(e.target.checked)}
+                  className="accent-[#E48C35]"
+                />
+                19세 미만 이용불가 게시글
+              </label>
+              <button
+                type="submit"
+                className="w-full rounded-xl bg-[#E48C35] py-2.5 text-sm font-bold text-white"
+              >
+                등록하기
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {active && (
+        <div
+          onClick={() => setActive(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[85vh] w-full max-w-xl space-y-4 overflow-y-auto rounded-2xl border border-[#EBCEAE] bg-white p-6"
+          >
+            <div className="flex justify-between">
+              <h2 className="text-lg font-extrabold">{active.title}</h2>
+              <button type="button" onClick={() => setActive(null)}>
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <p className="whitespace-pre-line text-sm text-[#2C332C]">
+              {active.content}
+            </p>
+            {active.image_urls?.map((u: string, i: number) => (
+              <img
+                key={i}
+                src={u}
+                alt=""
+                className="w-full rounded-xl border border-[#EBCEAE]"
+              />
+            ))}
+            <button
+              type="button"
+              onClick={async () => {
+                await supabase
+                  .from("posts")
+                  .update({ like_count: active.like_count + 1 })
+                  .eq("id", active.id);
+                setActive({ ...active, like_count: active.like_count + 1 });
+                loadPosts();
+              }}
+              className="rounded-full border border-[#E48C35] bg-[#F5B74E]/20 px-4 py-1.5 text-xs font-bold text-[#E48C35]"
+            >
+              ♥ 추천 {active.like_count}
+            </button>
+            <div className="space-y-2 border-t border-[#EBCEAE] pt-3">
+              {comments.map((c, i) => (
+                <div key={c.id} className="text-xs">
+                  <strong className="text-[#E48C35]">
+                    #{i + 1} {c.author_nickname}
+                  </strong>{" "}
+                  : {c.content}
+                </div>
+              ))}
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const { data } = await supabase
+                    .from("comments")
+                    .insert({
+                      post_id: active.id,
+                      author_nickname: nickname || "무명의 모아",
+                      content: cText,
+                      is_post_author: false,
+                    })
+                    .select()
+                    .single();
+                  if (data) setComments([...comments, data]);
+                  setCText("");
+                }}
+                className="flex gap-2 pt-2"
+              >
+                <input
+                  required
+                  value={cText}
+                  onChange={(e) => setCText(e.target.value)}
+                  placeholder="댓글 입력..."
+                  className="flex-1 rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-1.5 text-xs"
+                />
+                <button
+                  type="submit"
+                  className="rounded-xl bg-[#E48C35] px-3 py-1.5 text-xs font-bold text-white"
+                >
+                  등록
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
