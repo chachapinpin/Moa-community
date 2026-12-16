@@ -82,6 +82,8 @@ export default function Home() {
 
   const [adultModal, setAdultModal] = useState(false);
   const [proof, setProof] = useState("");
+  const [hasPendingReq, setHasPendingReq] = useState(false);
+  const [previewAdultForm, setPreviewAdultForm] = useState(false);
 
   const [writeModal, setWriteModal] = useState(false);
   const [wCat, setWCat] = useState("dmd-bl");
@@ -365,57 +367,105 @@ export default function Home() {
           </div>
 
           {sub === "notice-adult" && (
-            <div className="space-y-3 rounded-2xl border border-[#EBCEAE] bg-white p-5">
-              <h2 className="text-sm font-extrabold">19세 이상 수동 성인인증</h2>
-              <p className="text-xs text-[#5D695D]">
-                신분증에서 <strong>이름과 생년월일만 보이게</strong> 하고 뒷자리·사진은 가린
-                이미지를 올려주세요.
-              </p>
+            <div className="space-y-4 rounded-2xl border border-[#EBCEAE] bg-white p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EBCEAE]/70 pb-3">
+                <div>
+                  <span className="text-[11px] font-bold tracking-wider text-[#E48C35]">ADULT VERIFICATION</span>
+                  <h2 className="text-base font-extrabold text-[#2C332C]">19세 이상 성인인증 안내 및 신청</h2>
+                </div>
+                {canAdult && (
+                  <button
+                    type="button"
+                    onClick={() => setPreviewAdultForm(prev => !prev)}
+                    className="rounded-xl border border-[#E0AF70] bg-[#FAF8F5] px-3 py-1.5 text-xs font-bold text-[#5D695D] hover:bg-[#EBCEAE]/30"
+                  >
+                    {previewAdultForm ? "인증 상태 화면 보기" : "신청 폼 미리보기"}
+                  </button>
+                )}
+              </div>
+
+              <div className="rounded-xl border border-[#EBCEAE]/80 bg-[#FAF8F5] p-3.5 text-xs leading-relaxed text-[#5D695D] space-y-1">
+                <p className="font-bold text-[#2C332C]">제출 전 확인 사항</p>
+                <p>• 만 19세 이상 성인 회원만 19+ 게시글 및 자료 열람 권한이 부여됩니다.</p>
+                <p>• 신분증·증빙 이미지에서는 <strong>이름과 생년월일</strong>만 확인 가능하도록 남기고, 주민등록번호 뒷자리와 사진 등은 반드시 가려 주세요.</p>
+                <p>• 제출된 인증 자료는 관리자 확인 후 승인 처리됩니다.</p>
+              </div>
+
               {!user ? (
-                <button
-                  onClick={() => setAuthModal(true)}
-                  className="rounded-full bg-[#E48C35] px-4 py-1.5 text-xs font-bold text-white"
-                >
-                  로그인 후 신청
-                </button>
-              ) : canAdult ? (
-                <p className="text-xs font-bold text-[#5D695D]">✓ 성인인증이 완료된 계정입니다.</p>
+                <div className="rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] p-4 text-center space-y-2.5">
+                  <p className="text-xs font-semibold text-[#5D695D]">성인인증을 신청하려면 먼저 로그인해 주세요.</p>
+                  <button
+                    type="button"
+                    onClick={() => { setAuthError(""); setAuthModal(true); }}
+                    className="rounded-full bg-[#E48C35] px-4 py-2 text-xs font-bold text-white"
+                  >
+                    로그인 / 회원가입하기
+                  </button>
+                </div>
+              ) : canAdult && !previewAdultForm ? (
+                <div className="rounded-xl border border-[#5D695D]/30 bg-[#5D695D]/10 p-4 text-xs font-semibold text-[#5D695D]">
+                  ✓ 성인인증이 완료된 계정입니다. 19+ 제한 게시글을 열람하실 수 있습니다.
+                </div>
+              ) : hasPendingReq && !previewAdultForm ? (
+                <div className="rounded-xl border border-[#E0AF70] bg-[#F5B74E]/15 p-4 text-xs font-semibold text-[#2C332C]">
+                  현재 관리자 승인 대기 중인 신청 건이 있습니다. 승인 완료 시 자동으로 19+ 열람이 가능해집니다.
+                </div>
               ) : (
                 <form
                   onSubmit={async e => {
                     e.preventDefault();
                     if (!user || !proof) return;
-                    await supabase.from("adult_requests").insert({
+                    const { error } = await supabase.from("adult_requests").insert({
                       user_id: user.id,
                       user_email: user.email,
                       user_nickname: nickname || "회원",
                       birth_year: profile?.birth_year || null,
-                      proof_image_url: proof
+                      proof_image_url: proof,
+                      status: "pending"
                     });
-                    alert("성인인증 신청이 접수되었습니다!");
+                    if (error) {
+                      alert("신청 중 오류가 발생했습니다: " + error.message);
+                      return;
+                    }
+                    setHasPendingReq(true);
+                    setPreviewAdultForm(false);
                     setProof("");
+                    alert("성인인증 신청이 접수되었습니다! 관리자 승인 후 반영됩니다.");
                   }}
-                  className="space-y-2"
+                  className="space-y-3 rounded-xl border border-[#EBCEAE] bg-white p-4"
                 >
-                  <input
-                    type="file"
-                    accept="image/*"
-                    required
-                    onChange={e => {
-                      const f = e.target.files?.[0];
-                      if (f) {
-                        const r = new FileReader();
-                        r.onload = () => setProof(String(r.result));
-                        r.readAsDataURL(f);
-                      }
-                    }}
-                    className="text-xs"
-                  />
+                  {previewAdultForm && (
+                    <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-800">
+                      미리보기 모드입니다. 일반 미인증 회원에게 보이는 신청 양식입니다.
+                    </div>
+                  )}
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-bold text-[#2C332C]">인증 증빙 이미지 업로드</label>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      required
+                      onChange={e => {
+                        const f = e.target.files?.[0];
+                        if (f) {
+                          const r = new FileReader();
+                          r.onload = () => setProof(String(r.result));
+                          r.readAsDataURL(f);
+                        }
+                      }}
+                      className="block w-full text-xs text-[#5D695D]"
+                    />
+                  </div>
+                  {proof && (
+                    <div className="overflow-hidden rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] p-2">
+                      <img src={proof} alt="성인인증 증빙 미리보기" className="max-h-48 w-full rounded-lg object-contain" />
+                    </div>
+                  )}
                   <button
                     type="submit"
-                    className="w-full rounded-xl bg-[#E48C35] py-2 text-xs font-bold text-white"
+                    className="w-full rounded-xl bg-[#E48C35] py-2.5 text-xs font-bold text-white hover:opacity-95"
                   >
-                    인증 신청 제출
+                    성인인증 신청 제출
                   </button>
                 </form>
               )}
