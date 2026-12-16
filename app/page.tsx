@@ -888,7 +888,7 @@ export default function Home() {
   return (
     <div className="min-h-screen w-full bg-[#FAF8F5] text-[#2C332C]">
       {/* 1. 상단 헤더: 클릭 시 메인 홈 복귀 & 관리자 설정 사이트 타이틀 연동 */}
-      <header className="relative z-10 w-full bg-[#F7D070]">
+      <header className="relative z-10 w-full bg-[#F5B742]">
         <div className="flex w-full items-center justify-center px-3 py-5 sm:px-4">
           <button
             type="button"
