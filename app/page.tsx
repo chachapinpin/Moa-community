@@ -193,9 +193,11 @@ export default function Home() {
             }}
             className="flex items-center gap-2"
           >
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#E48C35] to-[#F5B74E] text-white">
-              <Sparkles className="h-4 w-4" />
-            </div>
+<img
+  src="/moa%20logo.png"
+  alt="moa logo"
+  className="h-9 w-9 rounded-xl object-cover"
+/>
             <span className="text-lg font-extrabold">모아</span>
             <span className="text-[11px] font-bold text-[#E48C35]">MOA</span>
           </button>
