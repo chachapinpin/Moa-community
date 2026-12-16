@@ -1,1 +1,1 @@
-pbpaste > app/page.tsx && wc -l app/page.tsx && git add app/page.tsx && git commit -m "fix: clean app/page.tsx" && git push
+pbpaste > app/page.tsx && wc -l app/page.tsx && git add app/page.tsx && git commit -m "fix: restore app/page.tsx" && git push
