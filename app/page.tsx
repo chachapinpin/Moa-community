@@ -1,1 +1,1 @@
-rm -rf /tmp/Moa-community && git clone https://github.com/chachapinpin/Moa-community.git /tmp/Moa-community && cd /tmp/Moa-community && pbpaste > app/page.tsx && wc -l app/page.tsx && git add app/page.tsx && git commit -m "fix: clean app/page.tsx" && git push
+pbpaste > app/page.tsx && wc -l app/page.tsx && git add app/page.tsx && git commit -m "fix: clean app/page.tsx" && git push
