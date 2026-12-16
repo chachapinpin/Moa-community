@@ -8,6 +8,7 @@ import {
   LayoutGrid,
   List,
   Lock,
+  LogOut,
   MessageSquare,
   PenSquare,
   ShieldCheck,
@@ -28,21 +29,21 @@ const CATS = [
     ],
   },
   {
-    id: "gmm",
-    name: "GMM",
-    subs: [
-      { id: "gmm-bl", name: "BL" },
-      { id: "gmm-gl", name: "GL" },
-      { id: "gmm-etc", name: "기타" },
-    ],
-  },
-  {
     id: "dmd",
     name: "DMD",
     subs: [
       { id: "dmd-bl", name: "BL" },
       { id: "dmd-gl", name: "GL" },
       { id: "dmd-etc", name: "기타" },
+    ],
+  },
+  {
+    id: "gmm",
+    name: "GMM",
+    subs: [
+      { id: "gmm-bl", name: "BL" },
+      { id: "gmm-gl", name: "GL" },
+      { id: "gmm-etc", name: "기타" },
     ],
   },
   {
@@ -98,6 +99,14 @@ export default function Home() {
   const [active, setActive] = useState<any>(null);
   const [comments, setComments] = useState<any[]>([]);
   const [cText, setCText] = useState("");
+
+  function goHome() {
+    setMain("all");
+    setSub("all");
+    setTag("전체");
+    setQ("");
+    setActive(null);
+  }
 
   async function loadPosts() {
     const { data } = await supabase
@@ -196,7 +205,7 @@ export default function Home() {
   }, [isAdmin, profile]);
 
   const activeCat = CATS.find((c) => c.id === main) || CATS[0];
-  const isDefaultHome = main === "all" && sub === "all";
+  const isDefaultHome = main === "all" && sub === "all" && !q.trim();
 
   const filtered = useMemo(() => {
     return posts.filter((p) => {
@@ -326,183 +335,34 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#2C332C]">
-      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-5 px-4 py-6 lg:grid-cols-12">
-        {/* 좌측 사이드바 */}
-        <aside className="space-y-4 lg:col-span-3">
-          <div className="rounded-2xl border border-[#EBCEAE] bg-white p-4 shadow-[0_2px_12px_rgba(228,140,53,0.06)]">
-            <button
-              type="button"
-              onClick={() => {
-                setMain("all");
-                setSub("all");
-                setTag("전체");
-              }}
-              className="mb-4 flex w-full items-center gap-3 text-left"
-            >
-              <img
-                src={logoUrl}
-                alt="moa logo"
-                className="h-10 w-10 rounded-xl border border-[#EBCEAE] object-cover"
-              />
-              <div>
-                <div className="text-lg font-extrabold tracking-tight text-[#2C332C]">
-                  모아 MOA
-                </div>
-                <div className="text-[11px] font-medium text-[#7A847A]">
-                  취향 아카이브 커뮤니티
-                </div>
-              </div>
-            </button>
+      {/* 1. 상단 헤더: 클릭 시 메인 홈으로 복귀 */}
+      <header className="border-b border-[#EBCEAE] bg-white/85 backdrop-blur-xs">
+        <div className="mx-auto flex max-w-6xl items-center justify-center px-4 py-4">
+          <button
+            type="button"
+            onClick={goHome}
+            className="group flex items-center gap-2.5 rounded-xl px-3 py-1 transition hover:opacity-85"
+            title="메인 홈으로 이동"
+          >
+            <img
+              src={logoUrl}
+              alt="moa logo"
+              className="h-9 w-9 rounded-xl border border-[#EBCEAE] object-cover"
+            />
+            <span className="text-xl font-extrabold tracking-tight text-[#2C332C]">
+              모아
+            </span>
+            <span className="text-xs font-extrabold tracking-widest text-[#E48C35]">
+              MOA
+            </span>
+          </button>
+        </div>
+      </header>
 
-            {user ? (
-              <div className="space-y-2.5 text-sm">
-                <div className="flex items-center justify-between rounded-xl border border-[#EBCEAE]/60 bg-[#FAF8F5] px-3 py-2">
-                  <span className="font-extrabold text-[#2C332C]">
-                    {nickname}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => supabase.auth.signOut()}
-                    className="text-xs font-medium text-[#7A847A] hover:text-[#2C332C]"
-                  >
-                    로그아웃
-                  </button>
-                </div>
-
-                {canAdult ? (
-                  <div className="flex items-center gap-1.5 rounded-xl bg-[#EEF5EE] px-3 py-2 text-xs font-bold text-[#3D6B43]">
-                    <ShieldCheck className="h-4 w-4" /> 19+ 성인인증 완료
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setAdultModal(true)}
-                    className="flex w-full items-center justify-center gap-1 rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] py-2 text-xs font-bold text-[#2C332C] hover:border-[#E48C35]"
-                  >
-                    <Lock className="h-3.5 w-3.5 text-[#E48C35]" />
-                    {hasPendingReq ? "성인인증 심사중" : "19+ 성인인증 신청"}
-                  </button>
-                )}
-
-                {isAdmin && (
-                  <Link
-                    href="/admin"
-                    className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#E48C35]/40 bg-[#FAF8F5] py-2 text-xs font-bold text-[#E48C35] hover:bg-[#EBCEAE]/25"
-                  >
-                    <Sparkles className="h-3.5 w-3.5" /> 회원관리 · 배너설정
-                  </Link>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => setWriteModal(true)}
-                  className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#E48C35] py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#d47d27]"
-                >
-                  <PenSquare className="h-4 w-4" /> 글쓰기
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={handleAuth} className="space-y-2 text-sm">
-                <div className="mb-1 flex gap-1 rounded-xl bg-[#FAF8F5] p-1 text-xs font-bold">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSignUp(false);
-                      setAuthError("");
-                    }}
-                    className={`flex-1 rounded-lg py-1.5 ${
-                      !signUp
-                        ? "bg-white text-[#E48C35] shadow-xs"
-                        : "text-[#7A847A]"
-                    }`}
-                  >
-                    로그인
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSignUp(true);
-                      setAuthError("");
-                    }}
-                    className={`flex-1 rounded-lg py-1.5 ${
-                      signUp
-                        ? "bg-white text-[#E48C35] shadow-xs"
-                        : "text-[#7A847A]"
-                    }`}
-                  >
-                    회원가입
-                  </button>
-                </div>
-
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="이메일"
-                  className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-xs outline-none focus:border-[#E48C35]"
-                />
-                <input
-                  type="password"
-                  required
-                  value={pw}
-                  onChange={(e) => setPw(e.target.value)}
-                  placeholder="비밀번호"
-                  className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-xs outline-none focus:border-[#E48C35]"
-                />
-
-                {signUp && (
-                  <>
-                    <input
-                      value={nick}
-                      onChange={(e) => setNick(e.target.value)}
-                      placeholder="닉네임"
-                      className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-xs outline-none focus:border-[#E48C35]"
-                    />
-                    <p className="text-[11px] text-[#7A847A]">
-                      ※ 가입 후 닉네임 변경이 불가합니다.
-                    </p>
-                    <input
-                      type="number"
-                      value={birth}
-                      onChange={(e) => setBirth(e.target.value)}
-                      placeholder="출생연도 (예: 1998)"
-                      className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-xs outline-none focus:border-[#E48C35]"
-                    />
-                  </>
-                )}
-
-                {authError && (
-                  <p className="text-xs font-bold text-red-500">{authError}</p>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={authLoading}
-                  className="w-full rounded-xl bg-[#E48C35] py-2 text-xs font-extrabold text-white"
-                >
-                  {authLoading
-                    ? "처리 중..."
-                    : signUp
-                    ? "회원가입 완료"
-                    : "로그인"}
-                </button>
-              </form>
-            )}
-          </div>
-
-          <div className="rounded-2xl border border-[#EBCEAE] bg-white p-4 text-xs shadow-[0_2px_12px_rgba(228,140,53,0.05)]">
-            <div className="mb-2 font-extrabold text-[#2C332C]">이용 안내</div>
-            <ul className="space-y-1.5 text-[#7A847A]">
-              <li>• 상단 탭에서 카테고리별 글을 볼 수 있어요.</li>
-              <li>• 19+ 열람은 인증 승인 후 이용 가능합니다.</li>
-            </ul>
-          </div>
-        </aside>
-
-        {/* 중앙 메인 컬럼 */}
-        <main className="space-y-4 lg:col-span-6">
-          <div className="flex flex-wrap gap-1.5 rounded-2xl border border-[#EBCEAE] bg-white p-2 shadow-[0_2px_12px_rgba(228,140,53,0.05)]">
+      <div className="mx-auto max-w-6xl space-y-5 px-4 py-5">
+        {/* 2. 상단 헤더 아래 길게 펼쳐진 게시판 네비게이션 영역 */}
+        <nav className="rounded-2xl border border-[#EBCEAE] bg-white p-2 shadow-[0_2px_12px_rgba(228,140,53,0.05)]">
+          <div className="flex flex-wrap items-center gap-1.5">
             {CATS.map((c) => (
               <button
                 key={c.id}
@@ -511,7 +371,7 @@ export default function Home() {
                   setMain(c.id);
                   setSub(c.subs[0]?.id || "all");
                 }}
-                className={`rounded-xl px-3.5 py-1.5 text-xs font-extrabold transition ${
+                className={`rounded-xl px-4 py-2 text-xs font-extrabold transition ${
                   main === c.id
                     ? "bg-[#E48C35] text-white shadow-xs"
                     : "text-[#2C332C] hover:bg-[#FAF8F5]"
@@ -523,16 +383,16 @@ export default function Home() {
           </div>
 
           {activeCat.subs.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 px-1">
+            <div className="mt-2 flex flex-wrap gap-1.5 border-t border-[#EBCEAE]/60 pt-2">
               {activeCat.subs.map((s) => (
                 <button
                   key={s.id}
                   type="button"
                   onClick={() => setSub(s.id)}
-                  className={`rounded-full border px-3 py-1 text-xs font-bold ${
+                  className={`rounded-full border px-3 py-1 text-xs font-bold transition ${
                     sub === s.id
                       ? "border-[#E48C35] bg-[#EBCEAE]/30 text-[#E48C35]"
-                      : "border-[#EBCEAE] bg-white text-[#7A847A]"
+                      : "border-[#EBCEAE] bg-[#FAF8F5] text-[#7A847A] hover:text-[#2C332C]"
                   }`}
                 >
                   {s.name}
@@ -540,9 +400,158 @@ export default function Home() {
               ))}
             </div>
           )}
+        </nav>
 
-          {isDefaultHome ? (
-            <div className="space-y-4">
+        {/* 3. 게시판 아래: 로그인 영역 + 이미지(메인) 영역 + 인기글 영역 나란히 배치 */}
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+          {/* 좌측: 로그인 / 회원 / 글쓰기 영역 */}
+          <aside className="space-y-3 lg:col-span-3">
+            <div className="rounded-2xl border border-[#EBCEAE] bg-white p-4 shadow-[0_2px_12px_rgba(228,140,53,0.05)]">
+              {user ? (
+                <div className="space-y-3 text-sm">
+                  <div className="flex items-center justify-between">
+                    <span className="font-extrabold text-[#2C332C]">
+                      {nickname}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => supabase.auth.signOut()}
+                      className="flex items-center gap-1 text-xs font-medium text-[#7A847A] hover:text-[#2C332C]"
+                    >
+                      <LogOut className="h-3.5 w-3.5" /> 로그아웃
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {canAdult ? (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[#EBCEAE] bg-[#FAF8F5] px-2.5 py-1 text-[11px] font-bold text-[#E48C35]">
+                        <ShieldCheck className="h-3.5 w-3.5" /> 19+ 인증됨
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setAdultModal(true)}
+                        className="inline-flex items-center gap-1 rounded-full border border-[#EBCEAE] bg-[#FAF8F5] px-2.5 py-1 text-[11px] font-bold text-[#2C332C] hover:border-[#E48C35]"
+                      >
+                        <Lock className="h-3 w-3 text-[#E48C35]" />
+                        {hasPendingReq ? "성인인증 심사중" : "19+ 성인인증 신청"}
+                      </button>
+                    )}
+
+                    {isAdmin && (
+                      <Link
+                        href="/admin"
+                        className="inline-flex items-center gap-1 rounded-full bg-[#3D463D] px-2.5 py-1 text-[11px] font-bold text-white hover:opacity-90"
+                      >
+                        <Sparkles className="h-3 w-3" /> 회원관리
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <form onSubmit={handleAuth} className="space-y-2 text-sm">
+                  <div className="mb-1 flex gap-1 rounded-xl bg-[#FAF8F5] p-1 text-xs font-bold">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSignUp(false);
+                        setAuthError("");
+                      }}
+                      className={`flex-1 rounded-lg py-1.5 ${
+                        !signUp
+                          ? "bg-white text-[#E48C35] shadow-xs"
+                          : "text-[#7A847A]"
+                      }`}
+                    >
+                      로그인
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSignUp(true);
+                        setAuthError("");
+                      }}
+                      className={`flex-1 rounded-lg py-1.5 ${
+                        signUp
+                          ? "bg-white text-[#E48C35] shadow-xs"
+                          : "text-[#7A847A]"
+                      }`}
+                    >
+                      회원가입
+                    </button>
+                  </div>
+
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="이메일"
+                    className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-xs outline-none focus:border-[#E48C35]"
+                  />
+                  <input
+                    type="password"
+                    required
+                    value={pw}
+                    onChange={(e) => setPw(e.target.value)}
+                    placeholder="비밀번호"
+                    className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-xs outline-none focus:border-[#E48C35]"
+                  />
+
+                  {signUp && (
+                    <>
+                      <input
+                        value={nick}
+                        onChange={(e) => setNick(e.target.value)}
+                        placeholder="닉네임"
+                        className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-xs outline-none focus:border-[#E48C35]"
+                      />
+                      <p className="text-[11px] text-[#7A847A]">
+                        ※ 가입 후 닉네임 변경이 불가합니다.
+                      </p>
+                      <input
+                        type="number"
+                        value={birth}
+                        onChange={(e) => setBirth(e.target.value)}
+                        placeholder="출생연도 (예: 1998)"
+                        className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-xs outline-none focus:border-[#E48C35]"
+                      />
+                    </>
+                  )}
+
+                  {authError && (
+                    <p className="text-xs font-bold text-red-500">{authError}</p>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={authLoading}
+                    className="w-full rounded-xl bg-[#E48C35] py-2 text-xs font-extrabold text-white"
+                  >
+                    {authLoading
+                      ? "처리 중..."
+                      : signUp
+                      ? "회원가입 완료"
+                      : "로그인"}
+                  </button>
+                </form>
+              )}
+            </div>
+
+            {user && (
+              <button
+                type="button"
+                onClick={() => setWriteModal(true)}
+                className="flex w-full items-center justify-center gap-1.5 rounded-2xl bg-[#E48C35] py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#d47d27]"
+              >
+                <PenSquare className="h-4 w-4" /> 글쓰기
+              </button>
+            )}
+          </aside>
+
+          {/* 중앙: 메인 이미지(배너) 또는 게시판 글 목록 영역 */}
+          <main className="space-y-4 lg:col-span-6">
+            {isDefaultHome ? (
               <section className="overflow-hidden rounded-2xl border border-[#EBCEAE] bg-white shadow-[0_4px_20px_rgba(228,140,53,0.08)]">
                 <div className="aspect-[4/3] max-h-[480px] w-full bg-[#FAF8F5]">
                   <img
@@ -552,34 +561,107 @@ export default function Home() {
                   />
                 </div>
               </section>
-
-              <section className="rounded-2xl border border-[#EBCEAE] bg-white p-4 shadow-[0_2px_12px_rgba(228,140,53,0.05)]">
-                <div className="mb-3 flex items-center justify-between">
-                  <h2 className="text-sm font-extrabold text-[#2C332C]">
-                    최신 게시글
+            ) : sub === "notice-adult" ? (
+              <div className="space-y-3 rounded-2xl border border-[#EBCEAE] bg-white p-5">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-base font-extrabold">
+                    19+ 성인인증 신청 안내
                   </h2>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMain("dmd");
-                      setSub("all");
-                    }}
-                    className="text-xs font-bold text-[#E48C35] hover:underline"
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => setPreviewAdultForm((v) => !v)}
+                      className="rounded-lg border border-[#EBCEAE] px-2.5 py-1 text-xs font-bold text-[#E48C35]"
+                    >
+                      {previewAdultForm
+                        ? "관리자 안내 보기"
+                        : "신청 폼 미리보기"}
+                    </button>
+                  )}
+                </div>
+                <p className="text-xs leading-relaxed text-[#7A847A]">
+                  성인 전용 게시물 열람을 위해 출생연도 확인 후 관리자가
+                  수동으로 승인합니다.
+                </p>
+                {(!isAdmin || previewAdultForm) && (
+                  <form
+                    onSubmit={submitAdultRequest}
+                    className="space-y-2.5 pt-2"
                   >
-                    전체 글 보기 →
-                  </button>
+                    <textarea
+                      required
+                      rows={3}
+                      value={proof}
+                      onChange={(e) => setProof(e.target.value)}
+                      placeholder="출생연도 및 성인인증 확인 메모를 남겨주세요."
+                      className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] p-3 text-xs outline-none focus:border-[#E48C35]"
+                    />
+                    <button
+                      type="submit"
+                      className="rounded-xl bg-[#E48C35] px-4 py-2 text-xs font-extrabold text-white"
+                    >
+                      성인인증 신청하기
+                    </button>
+                  </form>
+                )}
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap gap-1">
+                    {TAGS.map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => setTag(t)}
+                        className={`rounded-lg px-2.5 py-1 text-xs font-bold ${
+                          tag === t
+                            ? "bg-[#2C332C] text-white"
+                            : "border border-[#EBCEAE] bg-white text-[#7A847A]"
+                        }`}
+                      >
+                        {t}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex gap-1 rounded-lg border border-[#EBCEAE] bg-white p-1">
+                    <button
+                      type="button"
+                      onClick={() => setMode("list")}
+                      className={`rounded p-1 ${
+                        mode === "list" ? "bg-[#EBCEAE]/40 text-[#E48C35]" : ""
+                      }`}
+                    >
+                      <List className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMode("card")}
+                      className={`rounded p-1 ${
+                        mode === "card" ? "bg-[#EBCEAE]/40 text-[#E48C35]" : ""
+                      }`}
+                    >
+                      <LayoutGrid className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
 
-                {posts.length === 0 ? (
-                  <p className="py-8 text-center text-xs text-[#7A847A]">
-                    아직 등록된 글이 없어요. 첫 번째 이야기를 남겨보세요!
-                  </p>
+                {filtered.length === 0 ? (
+                  <div className="rounded-2xl border border-[#EBCEAE] bg-white py-12 text-center text-sm text-[#7A847A]">
+                    조건에 맞는 게시글이 없습니다.
+                  </div>
                 ) : (
-                  <div className="divide-y divide-[#EBCEAE]/50">
-                    {posts.slice(0, 5).map((p) => {
+                  <div
+                    className={
+                      mode === "card"
+                        ? "grid grid-cols-1 gap-3 sm:grid-cols-2"
+                        : "space-y-2.5"
+                    }
+                  >
+                    {filtered.map((p) => {
                       const locked = p.is_adult && !canAdult;
                       return (
-                        <div
+                        <article
                           key={p.id}
                           onClick={async () => {
                             if (locked) {
@@ -594,228 +676,110 @@ export default function Home() {
                               .order("created_at");
                             setComments(data || []);
                           }}
-                          className="flex cursor-pointer items-center justify-between gap-3 rounded-lg px-2 py-2.5 transition hover:bg-[#FAF8F5]"
+                          className="cursor-pointer rounded-2xl border border-[#EBCEAE] bg-white p-4 transition hover:border-[#E48C35]"
                         >
-                          <div className="flex min-w-0 items-center gap-2">
-                            <span className="shrink-0 rounded-md border border-[#EBCEAE] bg-[#FAF8F5] px-2 py-0.5 text-[11px] font-bold text-[#E48C35]">
+                          <div className="mb-1.5 flex items-center gap-2 text-xs">
+                            <span className="rounded-md border border-[#EBCEAE] bg-[#FAF8F5] px-2 py-0.5 font-bold text-[#E48C35]">
                               {p.prefix_tag || "잡담"}
                             </span>
-                            <span className="truncate text-sm font-bold text-[#2C332C]">
-                              {locked
-                                ? "19세 성인인증 회원만 열람 가능합니다."
-                                : p.title}
+                            {p.is_adult && (
+                              <span className="rounded-md bg-red-50 px-2 py-0.5 font-extrabold text-red-500">
+                                19+
+                              </span>
+                            )}
+                            <span className="text-[#7A847A]">
+                              {p.author_nickname}
                             </span>
                           </div>
-                          <span className="shrink-0 text-xs font-bold text-[#E48C35]">
-                            ♥ {p.like_count || 0}
-                          </span>
-                        </div>
+                          <h3 className="font-extrabold text-[#2C332C]">
+                            {locked
+                              ? "19세 성인인증 회원만 열람 가능합니다."
+                              : p.title}
+                          </h3>
+                          {!locked && p.image_urls?.[0] && (
+                            <img
+                              src={p.image_urls[0]}
+                              alt=""
+                              className="mt-2.5 h-44 w-full rounded-xl object-cover"
+                            />
+                          )}
+                          <div className="mt-2.5 flex items-center gap-3 text-xs font-bold text-[#7A847A]">
+                            <span className="text-[#E48C35]">
+                              ♥ {p.like_count || 0}
+                            </span>
+                          </div>
+                        </article>
                       );
                     })}
                   </div>
                 )}
-              </section>
-            </div>
-          ) : sub === "notice-adult" ? (
-            <div className="space-y-3 rounded-2xl border border-[#EBCEAE] bg-white p-5">
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-extrabold">
-                  19+ 성인인증 신청 안내
-                </h2>
-                {isAdmin && (
-                  <button
-                    type="button"
-                    onClick={() => setPreviewAdultForm((v) => !v)}
-                    className="rounded-lg border border-[#EBCEAE] px-2.5 py-1 text-xs font-bold text-[#E48C35]"
-                  >
-                    {previewAdultForm ? "관리자 안내 보기" : "신청 폼 미리보기"}
-                  </button>
-                )}
-              </div>
-              <p className="text-xs leading-relaxed text-[#7A847A]">
-                성인 전용 게시물 열람을 위해 출생연도 확인 후 관리자가 수동으로
-                승인합니다.
-              </p>
-              {(!isAdmin || previewAdultForm) && (
-                <form onSubmit={submitAdultRequest} className="space-y-2.5 pt-2">
-                  <textarea
-                    required
-                    rows={3}
-                    value={proof}
-                    onChange={(e) => setProof(e.target.value)}
-                    placeholder="출생연도 및 성인인증 확인 메모를 남겨주세요."
-                    className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] p-3 text-xs outline-none focus:border-[#E48C35]"
-                  />
-                  <button
-                    type="submit"
-                    className="rounded-xl bg-[#E48C35] px-4 py-2 text-xs font-extrabold text-white"
-                  >
-                    성인인증 신청하기
-                  </button>
-                </form>
-              )}
-            </div>
-          ) : (
-            <>
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex flex-wrap gap-1">
-                  {TAGS.map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => setTag(t)}
-                      className={`rounded-lg px-2.5 py-1 text-xs font-bold ${
-                        tag === t
-                          ? "bg-[#2C332C] text-white"
-                          : "border border-[#EBCEAE] bg-white text-[#7A847A]"
-                      }`}
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </div>
-                <div className="flex gap-1 rounded-lg border border-[#EBCEAE] bg-white p-1">
-                  <button
-                    type="button"
-                    onClick={() => setMode("list")}
-                    className={`rounded p-1 ${
-                      mode === "list" ? "bg-[#EBCEAE]/40 text-[#E48C35]" : ""
-                    }`}
-                  >
-                    <List className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMode("card")}
-                    className={`rounded p-1 ${
-                      mode === "card" ? "bg-[#EBCEAE]/40 text-[#E48C35]" : ""
-                    }`}
-                  >
-                    <LayoutGrid className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
+              </>
+            )}
+          </main>
 
-              {filtered.length === 0 ? (
-                <div className="rounded-2xl border border-[#EBCEAE] bg-white py-12 text-center text-sm text-[#7A847A]">
-                  조건에 맞는 게시글이 없습니다.
-                </div>
+          {/* 우측: 인기글 TOP 5 + 검색 영역 */}
+          <aside className="space-y-3 lg:col-span-3">
+            <div className="rounded-2xl border border-[#EBCEAE] bg-white p-4 shadow-[0_2px_12px_rgba(228,140,53,0.05)]">
+              <h3 className="mb-2.5 flex items-center gap-1.5 text-sm font-extrabold">
+                <Flame className="h-4 w-4 text-[#E48C35]" /> 인기글 TOP 5
+              </h3>
+              {topPosts.length === 0 ? (
+                <p className="py-3 text-center text-xs text-[#7A847A]">
+                  아직 등록된 인기글이 없어요.
+                </p>
               ) : (
-                <div
-                  className={
-                    mode === "card"
-                      ? "grid grid-cols-1 gap-3 sm:grid-cols-2"
-                      : "space-y-2.5"
-                  }
-                >
-                  {filtered.map((p) => {
-                    const locked = p.is_adult && !canAdult;
+                <div className="space-y-2.5">
+                  {topPosts.map((hp, i) => {
+                    const locked = hp.is_adult && !canAdult;
+                    const thumb = !locked ? hp.image_urls?.[0] : null;
                     return (
-                      <article
-                        key={p.id}
+                      <div
+                        key={hp.id}
                         onClick={async () => {
                           if (locked) {
                             alert("19세 성인인증 회원만 열람 가능합니다.");
                             return;
                           }
-                          setActive(p);
+                          setActive(hp);
                           const { data } = await supabase
                             .from("comments")
                             .select("*")
-                            .eq("post_id", p.id)
+                            .eq("post_id", hp.id)
                             .order("created_at");
                           setComments(data || []);
                         }}
-                        className="cursor-pointer rounded-2xl border border-[#EBCEAE] bg-white p-4 transition hover:border-[#E48C35]"
+                        className="flex cursor-pointer items-center justify-between gap-2 text-xs hover:text-[#E48C35]"
                       >
-                        <div className="mb-1.5 flex items-center gap-2 text-xs">
-                          <span className="rounded-md border border-[#EBCEAE] bg-[#FAF8F5] px-2 py-0.5 font-bold text-[#E48C35]">
-                            {p.prefix_tag || "잡담"}
+                        <div className="min-w-0 flex-1 truncate font-medium">
+                          <span className="mr-1.5 font-extrabold text-[#E48C35]">
+                            {i + 1}.
                           </span>
-                          {p.is_adult && (
-                            <span className="rounded-md bg-red-50 px-2 py-0.5 font-extrabold text-red-500">
-                              19+
-                            </span>
-                          )}
-                          <span className="text-[#7A847A]">
-                            {p.author_nickname}
-                          </span>
+                          {locked ? "19+ 게시글" : hp.title}
                         </div>
-                        <h3 className="font-extrabold text-[#2C332C]">
-                          {locked
-                            ? "19세 성인인증 회원만 열람 가능합니다."
-                            : p.title}
-                        </h3>
-                        {!locked && p.image_urls?.[0] && (
+                        {thumb && (
                           <img
-                            src={p.image_urls[0]}
+                            src={thumb}
                             alt=""
-                            className="mt-2.5 h-44 w-full rounded-xl object-cover"
+                            className="h-8 w-8 shrink-0 rounded-lg border border-[#EBCEAE] object-cover"
                           />
                         )}
-                        <div className="mt-2.5 flex items-center gap-3 text-xs font-bold text-[#7A847A]">
-                          <span className="text-[#E48C35]">
-                            ♥ {p.like_count || 0}
-                          </span>
-                        </div>
-                      </article>
+                      </div>
                     );
                   })}
                 </div>
               )}
-            </>
-          )}
-        </main>
+            </div>
 
-        {/* 우측 사이드바 (인기글 TOP 5 위 / 검색 아래) */}
-        <aside className="space-y-4 lg:col-span-3">
-          <div className="rounded-2xl border border-[#EBCEAE] bg-white p-4 shadow-[0_2px_12px_rgba(228,140,53,0.05)]">
-            <h3 className="mb-3 flex items-center gap-1.5 text-base font-extrabold">
-              <Flame className="h-4 w-4 text-[#E48C35]" /> 인기글 TOP 5
-            </h3>
-            {topPosts.length === 0 ? (
-              <p className="py-4 text-center text-xs text-[#7A847A]">
-                추천을 받은 인기글이 여기에 표시됩니다.
-              </p>
-            ) : (
-              <div className="space-y-2.5">
-                {topPosts.map((hp, i) => {
-                  const locked = hp.is_adult && !canAdult;
-                  const thumb = !locked ? hp.image_urls?.[0] : null;
-                  return (
-                    <div
-                      key={hp.id}
-                      className="flex items-center justify-between gap-2 text-sm"
-                    >
-                      <div className="min-w-0 flex-1 truncate">
-                        <span className="mr-1.5 font-extrabold text-[#E48C35]">
-                          {i + 1}.
-                        </span>
-                        {locked ? "19+ 게시글" : hp.title}
-                      </div>
-                      {thumb && (
-                        <img
-                          src={thumb}
-                          alt=""
-                          className="h-9 w-9 shrink-0 rounded-lg border border-[#EBCEAE] object-cover"
-                        />
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          <div className="rounded-2xl border border-[#EBCEAE] bg-white p-3 shadow-[0_2px_12px_rgba(228,140,53,0.05)]">
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="게시글 제목·내용 검색"
-              className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3.5 py-2.5 text-sm outline-none focus:border-[#E48C35]"
-            />
-          </div>
-        </aside>
+            <div className="rounded-2xl border border-[#EBCEAE] bg-white p-3 shadow-[0_2px_12px_rgba(228,140,53,0.05)]">
+              <input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="검색"
+                className="w-full rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-xs outline-none focus:border-[#E48C35]"
+              />
+            </div>
+          </aside>
+        </div>
       </div>
 
       {/* 글쓰기 모달 */}
@@ -842,12 +806,12 @@ export default function Home() {
                 className="rounded-xl border border-[#EBCEAE] bg-[#FAF8F5] px-3 py-2 text-xs font-bold"
               >
                 <option value="notice-general">공지 · 일반</option>
-                <option value="gmm-bl">GMM · BL</option>
-                <option value="gmm-gl">GMM · GL</option>
-                <option value="gmm-etc">GMM · 기타</option>
                 <option value="dmd-bl">DMD · BL</option>
                 <option value="dmd-gl">DMD · GL</option>
                 <option value="dmd-etc">DMD · 기타</option>
+                <option value="gmm-bl">GMM · BL</option>
+                <option value="gmm-gl">GMM · GL</option>
+                <option value="gmm-etc">GMM · 기타</option>
                 <option value="etc-bl">ETC · BL</option>
                 <option value="etc-gl">ETC · GL</option>
                 <option value="etc-etc">ETC · 기타</option>
