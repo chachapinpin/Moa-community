@@ -18,12 +18,14 @@ import {
   Lock,
   LogOut,
   MessageSquare,
+  Pencil,
   PenSquare,
   Quote,
   ShieldCheck,
   Sparkles,
   Strikethrough,
   ThumbsUp,
+  Trash2,
   X,
 } from "lucide-react";
 
@@ -70,6 +72,12 @@ function getCategoryLabels(catCode: string) {
     "overseas-etc": "해외 · 기타",
   };
   return map[catCode] || "";
+}
+
+function resolveMainFromSub(subCode: string) {
+  if (subCode.startsWith("notice")) return "notice";
+  if (subCode.startsWith("overseas")) return "overseas";
+  return "domestic";
 }
 
 function isVideoUrl(url: string) {
@@ -169,6 +177,9 @@ export default function Home() {
   const [commentCounts, setCommentCounts] = useState<Record<string, number>>(
     {}
   );
+  const [likedPostIds, setLikedPostIds] = useState<Set<string>>(new Set());
+  const [likeBusy, setLikeBusy] = useState(false);
+
   const [bannerUrl, setBannerUrl] = useState("/moa%20logo.png");
   const [user, setUser] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
@@ -194,7 +205,9 @@ export default function Home() {
   const [hasPendingReq, setHasPendingReq] = useState(false);
   const [previewAdultForm, setPreviewAdultForm] = useState(false);
 
+  // 글 작성 & 수정 겸용 모달 상태
   const [writeModal, setWriteModal] = useState(false);
+  const [editingPostId, setEditingPostId] = useState<string | null>(null);
   const [wMain, setWMain] = useState("domestic");
   const [wSub, setWSub] = useState("domestic-singer");
   const [wTag, setWTag] = useState("떡밥&정보");
@@ -208,9 +221,12 @@ export default function Home() {
   const bodyRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  // 상세 보기 & 댓글 수정/삭제 상태
   const [active, setActive] = useState<any>(null);
   const [comments, setComments] = useState<any[]>([]);
   const [cText, setCText] = useState("");
+  const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
+  const [editingCommentText, setEditingCommentText] = useState("");
 
   const writeMainOptions = useMemo(() => {
     return CATS.filter((c) => c.id !== "all" && (c.id !== "notice" || isAdmin));
@@ -275,6 +291,7 @@ export default function Home() {
         : validSubs[0]?.id || "domestic-singer";
     }
 
+    setEditingPostId(null);
     setWMain(targetMain);
     setWSub(targetSub);
 
@@ -288,6 +305,29 @@ export default function Home() {
       setWAdult(false);
     }
 
+    setWTitle("");
+    setWBody("");
+    setWMedia([]);
+    setWMediaUrlInput("");
+    setWUrl("");
+    setWriteModal(true);
+  }
+
+  function openEditModal(post: any) {
+    const resolvedMain = resolveMainFromSub(post.category || "domestic-singer");
+    setEditingPostId(post.id);
+    setWMain(resolvedMain);
+    setWSub(post.category || "domestic-singer");
+    setWTag(
+      post.prefix_tag ||
+        (resolvedMain === "notice" ? NOTICE_SUB_TAGS[0] : BOARD_SUB_TAGS[0])
+    );
+    setWTitle(post.title || "");
+    setWBody(post.content || "");
+    setWMedia(Array.isArray(post.image_urls) ? post.image_urls : []);
+    setWMediaUrlInput("");
+    setWUrl(post.external_url || "");
+    setWAdult(!!post.is_adult);
     setWriteModal(true);
   }
 
@@ -390,22 +430,56 @@ export default function Home() {
     }
   }
 
+  async function loadUserLikes(userId: string) {
+    const { data } = await supabase
+      .from("post_likes")
+      .select("post_id")
+      .eq("user_id", userId);
+    if (data) {
+      setLikedPostIds(new Set(data.map((row: any) => row.post_id)));
+    }
+  }
+
+  // 조회수 중복 방지: 브라우저당 동일 게시글은 1회만 카운트
   async function openPostDetail(post: any) {
-    const nextViews = (post.view_count || 0) + 1;
+    setEditingCommentId(null);
+    setEditingCommentText("");
+
+    let viewedIds: string[] = [];
+    try {
+      const raw = localStorage.getItem("moa_viewed_posts");
+      viewedIds = raw ? JSON.parse(raw) : [];
+    } catch {
+      viewedIds = [];
+    }
+
+    const alreadyViewed = viewedIds.includes(post.id);
+    const nextViews = alreadyViewed
+      ? post.view_count || 0
+      : (post.view_count || 0) + 1;
     const updatedPost = { ...post, view_count: nextViews };
     setActive(updatedPost);
 
-    setPosts((prev) =>
-      prev.map((item) =>
-        item.id === post.id ? { ...item, view_count: nextViews } : item
-      )
-    );
+    if (!alreadyViewed) {
+      try {
+        localStorage.setItem(
+          "moa_viewed_posts",
+          JSON.stringify([...viewedIds.slice(-300), post.id])
+        );
+      } catch {}
 
-    supabase
-      .from("posts")
-      .update({ view_count: nextViews })
-      .eq("id", post.id)
-      .then(() => {});
+      setPosts((prev) =>
+        prev.map((item) =>
+          item.id === post.id ? { ...item, view_count: nextViews } : item
+        )
+      );
+
+      supabase
+        .from("posts")
+        .update({ view_count: nextViews })
+        .eq("id", post.id)
+        .then(() => {});
+    }
 
     const { data } = await supabase
       .from("comments")
@@ -415,6 +489,123 @@ export default function Home() {
     const list = data || [];
     setComments(list);
     setCommentCounts((prev) => ({ ...prev, [post.id]: list.length }));
+  }
+
+  // 좋아요 중복 방지 토글 (1인 1좋아요)
+  async function handleToggleLike() {
+    if (!active) return;
+    if (!user) {
+      alert("로그인 후 좋아요를 누를 수 있습니다.");
+      return;
+    }
+    if (likeBusy) return;
+    setLikeBusy(true);
+
+    try {
+      const alreadyLiked = likedPostIds.has(active.id);
+      if (alreadyLiked) {
+        const { error } = await supabase
+          .from("post_likes")
+          .delete()
+          .eq("post_id", active.id)
+          .eq("user_id", user.id);
+        if (error) {
+          alert("좋아요 취소 실패: " + error.message);
+          return;
+        }
+        const nextCount = Math.max(0, (active.like_count || 0) - 1);
+        await supabase
+          .from("posts")
+          .update({ like_count: nextCount })
+          .eq("id", active.id);
+
+        const nextSet = new Set(likedPostIds);
+        nextSet.delete(active.id);
+        setLikedPostIds(nextSet);
+        setActive({ ...active, like_count: nextCount });
+        setPosts((prev) =>
+          prev.map((item) =>
+            item.id === active.id ? { ...item, like_count: nextCount } : item
+          )
+        );
+      } else {
+        const { error } = await supabase
+          .from("post_likes")
+          .insert({ post_id: active.id, user_id: user.id });
+        if (error) {
+          if (error.code === "23505") {
+            const nextSet = new Set(likedPostIds);
+            nextSet.add(active.id);
+            setLikedPostIds(nextSet);
+          } else {
+            alert("좋아요 처리 실패: " + error.message);
+          }
+          return;
+        }
+        const nextCount = (active.like_count || 0) + 1;
+        await supabase
+          .from("posts")
+          .update({ like_count: nextCount })
+          .eq("id", active.id);
+
+        const nextSet = new Set(likedPostIds);
+        nextSet.add(active.id);
+        setLikedPostIds(nextSet);
+        setActive({ ...active, like_count: nextCount });
+        setPosts((prev) =>
+          prev.map((item) =>
+            item.id === active.id ? { ...item, like_count: nextCount } : item
+          )
+        );
+      }
+    } finally {
+      setLikeBusy(false);
+    }
+  }
+
+  async function handleDeletePost(post: any) {
+    if (!confirm("정말 이 게시글을 삭제하시겠습니까?")) return;
+    const { error } = await supabase.from("posts").delete().eq("id", post.id);
+    if (error) {
+      alert("게시글 삭제 실패: " + error.message);
+      return;
+    }
+    setActive(null);
+    loadPosts();
+  }
+
+  async function handleUpdateComment(commentId: string) {
+    const trimmed = editingCommentText.trim();
+    if (!trimmed) return;
+    const { error } = await supabase
+      .from("comments")
+      .update({ content: trimmed })
+      .eq("id", commentId);
+    if (error) {
+      alert("댓글 수정 실패: " + error.message);
+      return;
+    }
+    setEditingCommentId(null);
+    setEditingCommentText("");
+    setComments((prev) =>
+      prev.map((c) => (c.id === commentId ? { ...c, content: trimmed } : c))
+    );
+  }
+
+  async function handleDeleteComment(commentId: string) {
+    if (!active) return;
+    if (!confirm("이 댓글을 삭제하시겠습니까?")) return;
+    const { error } = await supabase
+      .from("comments")
+      .delete()
+      .eq("id", commentId);
+    if (error) {
+      alert("댓글 삭제 실패: " + error.message);
+      return;
+    }
+    const nextList = comments.filter((c) => c.id !== commentId);
+    setComments(nextList);
+    setCommentCounts((prev) => ({ ...prev, [active.id]: nextList.length }));
   }
 
   async function loadSiteSettings() {
@@ -433,10 +624,12 @@ export default function Home() {
       setNickname("");
       setIsAdmin(false);
       setHasPendingReq(false);
+      setLikedPostIds(new Set());
       return;
     }
 
     setUser(currentUser);
+    loadUserLikes(currentUser.id);
     const em = (currentUser.email || "").toLowerCase();
 
     const { data: pById } = await supabase
@@ -600,21 +793,46 @@ export default function Home() {
       ? [...wMedia, wMediaUrlInput.trim()]
       : wMedia;
 
-    const { error } = await supabase.from("posts").insert({
-      user_id: user.id,
-      author_nickname: nickname || "회원",
-      category: wSub,
-      prefix_tag: wTag,
-      title: wTitle.trim(),
-      content: wBody.trim(),
-      image_urls: finalMedia,
-      external_url: wUrl.trim() || null,
-      is_adult: isNoticeWrite ? false : wAdult,
-    });
-    if (error) {
-      alert("글 등록 실패: " + error.message);
-      return;
+    if (editingPostId) {
+      const payload = {
+        category: wSub,
+        prefix_tag: wTag,
+        title: wTitle.trim(),
+        content: wBody.trim(),
+        image_urls: finalMedia,
+        external_url: wUrl.trim() || null,
+        is_adult: isNoticeWrite ? false : wAdult,
+      };
+      const { error } = await supabase
+        .from("posts")
+        .update(payload)
+        .eq("id", editingPostId);
+      if (error) {
+        alert("글 수정 실패: " + error.message);
+        return;
+      }
+      if (active && active.id === editingPostId) {
+        setActive({ ...active, ...payload });
+      }
+    } else {
+      const { error } = await supabase.from("posts").insert({
+        user_id: user.id,
+        author_nickname: nickname || "회원",
+        category: wSub,
+        prefix_tag: wTag,
+        title: wTitle.trim(),
+        content: wBody.trim(),
+        image_urls: finalMedia,
+        external_url: wUrl.trim() || null,
+        is_adult: isNoticeWrite ? false : wAdult,
+      });
+      if (error) {
+        alert("글 등록 실패: " + error.message);
+        return;
+      }
     }
+
+    setEditingPostId(null);
     setWTitle("");
     setWBody("");
     setWMedia([]);
@@ -986,6 +1204,7 @@ export default function Home() {
                       const firstMedia = !locked ? p.image_urls?.[0] : null;
                       const catLabel = getCategoryLabels(p.category);
                       const cCount = commentCounts[p.id] || 0;
+                      const isLiked = likedPostIds.has(p.id);
                       return (
                         <article
                           key={p.id}
@@ -1038,7 +1257,6 @@ export default function Home() {
                               />
                             ))}
 
-                          {/* 조회수 · 댓글 · 좋아요 표시 영역 */}
                           <div className="mt-3.5 flex flex-wrap items-center gap-4 text-xs font-bold text-[#7A847A]">
                             <span className="inline-flex items-center gap-1">
                               <Eye className="h-3.5 w-3.5" /> 조회{" "}
@@ -1049,7 +1267,11 @@ export default function Home() {
                               {cCount}
                             </span>
                             <span className="inline-flex items-center gap-1 text-[#E48C35]">
-                              <Heart className="h-3.5 w-3.5 fill-[#E48C35]" />{" "}
+                              <Heart
+                                className={`h-3.5 w-3.5 ${
+                                  isLiked ? "fill-[#E48C35]" : ""
+                                }`}
+                              />{" "}
                               좋아요 {p.like_count || 0}
                             </span>
                             {Array.isArray(p.image_urls) &&
@@ -1132,7 +1354,7 @@ export default function Home() {
         </div>
       </div>
 
-      {/* 넓은 글쓰기 모달 + 대/중/소 3단 게시판 선택 */}
+      {/* 넓은 글쓰기 / 수정 모달 + 대/중/소 3단 게시판 선택 */}
       {writeModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
           <form
@@ -1141,11 +1363,14 @@ export default function Home() {
           >
             <div className="flex items-center justify-between border-b border-[#EBCEAE] pb-3">
               <h3 className="text-lg font-extrabold text-[#2C332C]">
-                새 글 작성
+                {editingPostId ? "게시글 수정" : "새 글 작성"}
               </h3>
               <button
                 type="button"
-                onClick={() => setWriteModal(false)}
+                onClick={() => {
+                  setWriteModal(false);
+                  setEditingPostId(null);
+                }}
                 className="rounded-lg px-2.5 py-1 text-sm font-bold text-[#7A847A] hover:bg-[#FAF8F5] hover:text-[#2C332C]"
               >
                 닫기
@@ -1393,7 +1618,11 @@ export default function Home() {
                 disabled={uploadingMedia}
                 className="ml-auto rounded-xl bg-[#E48C35] px-8 py-3 text-base font-extrabold text-white shadow-sm transition hover:bg-[#d47d27] disabled:opacity-50"
               >
-                {uploadingMedia ? "미디어 업로드 중..." : "등록하기"}
+                {uploadingMedia
+                  ? "미디어 업로드 중..."
+                  : editingPostId
+                  ? "수정 완료"
+                  : "등록하기"}
               </button>
             </div>
           </form>
@@ -1404,7 +1633,7 @@ export default function Home() {
       {active && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
           <div className="max-h-[88vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
-            <div className="mb-2 flex items-center justify-between">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 {getCategoryLabels(active.category) && (
                   <span className="rounded-md bg-[#EBCEAE]/35 px-2.5 py-0.5 text-xs font-bold text-[#7A5630]">
@@ -1420,14 +1649,36 @@ export default function Home() {
                   </span>
                 )}
               </div>
-              <button
-                type="button"
-                onClick={() => setActive(null)}
-                className="text-sm font-bold text-[#7A847A] hover:text-[#2C332C]"
-              >
-                닫기
-              </button>
+
+              <div className="flex items-center gap-2">
+                {user && active.user_id === user.id && (
+                  <button
+                    type="button"
+                    onClick={() => openEditModal(active)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#EBCEAE] bg-[#FAF8F5] px-2.5 py-1 text-xs font-bold text-[#2C332C] hover:border-[#E48C35]"
+                  >
+                    <Pencil className="h-3.5 w-3.5 text-[#E48C35]" /> 수정
+                  </button>
+                )}
+                {user && (active.user_id === user.id || isAdmin) && (
+                  <button
+                    type="button"
+                    onClick={() => handleDeletePost(active)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-bold text-red-600 hover:bg-red-100"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> 삭제
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setActive(null)}
+                  className="rounded-lg px-2 py-1 text-sm font-bold text-[#7A847A] hover:text-[#2C332C]"
+                >
+                  닫기
+                </button>
+              </div>
             </div>
+
             <h2 className="text-xl font-extrabold text-[#2C332C]">
               {active.title}
             </h2>
@@ -1481,34 +1732,103 @@ export default function Home() {
             <div className="mt-5 flex items-center gap-2 border-t border-[#EBCEAE] pt-4">
               <button
                 type="button"
-                onClick={async () => {
-                  const next = (active.like_count || 0) + 1;
-                  await supabase
-                    .from("posts")
-                    .update({ like_count: next })
-                    .eq("id", active.id);
-                  setActive({ ...active, like_count: next });
-                  loadPosts();
-                }}
-                className="flex items-center gap-1.5 rounded-xl border border-[#EBCEAE] px-3.5 py-2 text-sm font-extrabold text-[#E48C35] hover:bg-[#FAF8F5]"
+                disabled={likeBusy}
+                onClick={handleToggleLike}
+                className={`flex items-center gap-1.5 rounded-xl border px-4 py-2 text-sm font-extrabold transition ${
+                  likedPostIds.has(active.id)
+                    ? "border-[#E48C35] bg-[#E48C35] text-white"
+                    : "border-[#EBCEAE] bg-white text-[#E48C35] hover:bg-[#FAF8F5]"
+                }`}
               >
-                <ThumbsUp className="h-4 w-4" /> 좋아요 ({active.like_count || 0})
+                <ThumbsUp className="h-4 w-4" />
+                {likedPostIds.has(active.id) ? "좋아요 취소" : "좋아요"} (
+                {active.like_count || 0})
               </button>
             </div>
 
+            {/* 댓글 목록 + 댓글 수정/삭제 */}
             <div className="mt-4 space-y-2.5 border-t border-[#EBCEAE] pt-4">
               <div className="flex items-center gap-1.5 text-sm font-extrabold">
                 <MessageSquare className="h-4 w-4" /> 댓글 {comments.length}
               </div>
-              {comments.map((c) => (
-                <div
-                  key={c.id}
-                  className="rounded-xl bg-[#FAF8F5] p-3 text-sm"
-                >
-                  <div className="font-bold">{c.author_nickname}</div>
-                  <div className="mt-0.5">{c.content}</div>
-                </div>
-              ))}
+              {comments.map((c) => {
+                const isCommentOwner = user && c.user_id === user.id;
+                const canDeleteComment =
+                  user && (c.user_id === user.id || isAdmin);
+                const isEditingThis = editingCommentId === c.id;
+
+                return (
+                  <div
+                    key={c.id}
+                    className="rounded-xl bg-[#FAF8F5] p-3 text-sm"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-[#2C332C]">
+                        {c.author_nickname}
+                      </span>
+                      {!isEditingThis && (isCommentOwner || canDeleteComment) && (
+                        <div className="flex items-center gap-2 text-xs">
+                          {isCommentOwner && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingCommentId(c.id);
+                                setEditingCommentText(c.content);
+                              }}
+                              className="font-bold text-[#7A847A] hover:text-[#E48C35]"
+                            >
+                              수정
+                            </button>
+                          )}
+                          {canDeleteComment && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteComment(c.id)}
+                              className="font-bold text-red-500 hover:underline"
+                            >
+                              삭제
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {isEditingThis ? (
+                      <div className="mt-2 flex gap-2">
+                        <input
+                          value={editingCommentText}
+                          onChange={(e) =>
+                            setEditingCommentText(e.target.value)
+                          }
+                          className="flex-1 rounded-lg border border-[#EBCEAE] bg-white px-3 py-1.5 text-sm outline-none focus:border-[#E48C35]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleUpdateComment(c.id)}
+                          className="rounded-lg bg-[#E48C35] px-3 py-1.5 text-xs font-extrabold text-white"
+                        >
+                          저장
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingCommentId(null);
+                            setEditingCommentText("");
+                          }}
+                          className="rounded-lg border border-[#EBCEAE] bg-white px-2.5 py-1.5 text-xs font-bold text-[#7A847A]"
+                        >
+                          취소
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="mt-1 whitespace-pre-wrap">
+                        {c.content}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
               {user && (
                 <form
                   onSubmit={async (e) => {
